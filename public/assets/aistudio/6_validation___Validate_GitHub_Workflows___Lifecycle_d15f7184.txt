@@ -1,0 +1,131 @@
+﻿2026-12-04T15:18:57.1612551Z Current runner version: '2.338.2'
+2026-12-04T15:18:57.1647332Z ##[group]Runner Image Provisioner
+2026-12-04T15:18:57.1648308Z Hosted Compute Agent
+2026-12-04T15:18:57.1649005Z Version: 20261111.635
+2026-12-04T15:18:57.1649672Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T15:18:57.1650417Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T15:18:57.1651208Z Worker ID: {55ec628d-b6c4-4d7d-aa4c-2e5b00c02478}
+2026-12-04T15:18:57.1652045Z Region: centralus
+2026-12-04T15:18:57.1652889Z Cloud: Azure
+2026-12-04T15:18:57.1653440Z ##[endgroup]
+2026-12-04T15:18:57.1655016Z ##[group]Operating System
+2026-12-04T15:18:57.1655731Z Ubuntu
+2026-12-04T15:18:57.1656323Z 26.04.1
+2026-12-04T15:18:57.1656830Z LTS
+2026-12-04T15:18:57.1657453Z ##[endgroup]
+2026-12-04T15:18:57.1658003Z ##[group]Runner Image
+2026-12-04T15:18:57.1658692Z Image: ubuntu-26.04
+2026-12-04T15:18:57.1659394Z Version: 20261129.15.1
+2026-12-04T15:18:57.1660768Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-04T15:18:57.1662460Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-04T15:18:57.1664169Z ##[endgroup]
+2026-12-04T15:18:57.1665437Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T15:18:57.1668252Z Contents: read
+2026-12-04T15:18:57.1668865Z Metadata: read
+2026-12-04T15:18:57.1669416Z ##[endgroup]
+2026-12-04T15:18:57.1672086Z Secret source: Actions
+2026-12-04T15:18:57.1673452Z Cache mode: write
+2026-12-04T15:18:57.1674418Z Prepare workflow directory
+2026-12-04T15:18:57.2075051Z Prepare all required actions
+2026-12-04T15:18:57.2162398Z Getting action download info
+2026-12-04T15:18:57.4564140Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-04T15:18:57.6289287Z Uses: nguyenthanhan12062001/NEXO-DINO/.github/workflows/validation.yml@refs/heads/main (90045fcba56e49e22128743f9cfb34058ac09bbe)
+2026-12-04T15:18:57.6293478Z ##[group] Inputs
+2026-12-04T15:18:57.6293934Z   channel: stable
+2026-12-04T15:18:57.6294694Z   allow_missing_git: false
+2026-12-04T15:18:57.6295187Z ##[endgroup]
+2026-12-04T15:18:57.6295696Z Complete job name: validation / Validate GitHub Workflows & Lifecycle
+2026-12-04T15:18:57.7156274Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-04T15:18:57.7156916Z with:
+2026-12-04T15:18:57.7157202Z   fetch-depth: 0
+2026-12-04T15:18:57.7157530Z   repository: nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:18:57.7160008Z   token: ***
+2026-12-04T15:18:57.7160297Z   ssh-strict: true
+2026-12-04T15:18:57.7160589Z   ssh-user: git
+2026-12-04T15:18:57.7160890Z   persist-credentials: true
+2026-12-04T15:18:57.7161214Z   clean: true
+2026-12-04T15:18:57.7161516Z   sparse-checkout-cone-mode: true
+2026-12-04T15:18:57.7161859Z   fetch-tags: false
+2026-12-04T15:18:57.7162153Z   show-progress: true
+2026-12-04T15:18:57.7162448Z   lfs: false
+2026-12-04T15:18:57.7162843Z   submodules: false
+2026-12-04T15:18:57.7163145Z   set-safe-directory: true
+2026-12-04T15:18:57.7163573Z ##[endgroup]
+2026-12-04T15:18:57.9335821Z Syncing repository: nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:18:57.9338270Z ##[group]Getting Git version info
+2026-12-04T15:18:57.9339084Z Working directory is '/home/runner/work/NEXO-DINO/NEXO-DINO'
+2026-12-04T15:18:57.9341185Z [command]/usr/bin/git version
+2026-12-04T15:18:57.9422185Z git version 2.56.1
+2026-12-04T15:18:57.9468252Z ##[endgroup]
+2026-12-04T15:18:57.9476582Z Temporarily overriding HOME='/home/runner/work/_temp/167abaec-2b8c-4f25-971f-5cb402492604' before making global git config changes
+2026-12-04T15:18:57.9478266Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T15:18:57.9479905Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NEXO-DINO/NEXO-DINO
+2026-12-04T15:18:57.9651788Z Deleting the contents of '/home/runner/work/NEXO-DINO/NEXO-DINO'
+2026-12-04T15:18:57.9654065Z ##[group]Initializing the repository
+2026-12-04T15:18:57.9656410Z [command]/usr/bin/git init /home/runner/work/NEXO-DINO/NEXO-DINO
+2026-12-04T15:18:57.9750588Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T15:18:57.9752387Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T15:18:57.9755435Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T15:18:57.9773619Z hint: call:
+2026-12-04T15:18:57.9791094Z hint:
+2026-12-04T15:18:57.9933261Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T15:18:57.9934461Z hint:
+2026-12-04T15:18:57.9935154Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T15:18:57.9936119Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T15:18:57.9936950Z hint:
+2026-12-04T15:18:57.9937439Z hint: 	git branch -m <name>
+2026-12-04T15:18:57.9938021Z hint:
+2026-12-04T15:18:57.9938710Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T15:18:57.9940060Z Initialized empty Git repository in /home/runner/work/NEXO-DINO/NEXO-DINO/.git/
+2026-12-04T15:18:57.9942223Z [command]/usr/bin/git remote add origin https://github.com/nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:18:57.9946666Z ##[endgroup]
+2026-12-04T15:18:57.9948224Z ##[group]Disabling automatic garbage collection
+2026-12-04T15:18:57.9951109Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T15:18:58.0001975Z ##[endgroup]
+2026-12-04T15:18:58.0003133Z ##[group]Setting up auth
+2026-12-04T15:18:58.0005396Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T15:18:58.0121644Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T15:18:58.0584785Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T15:18:58.0613888Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T15:18:58.0891280Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T15:18:58.0934890Z ##[endgroup]
+2026-12-04T15:18:58.0935971Z ##[group]Fetching the repository
+2026-12-04T15:18:58.0942573Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-04T15:18:58.7616228Z From https://github.com/nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:18:58.7617656Z  * [new branch]      main       -> origin/main
+2026-12-04T15:18:58.7621172Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-04T15:18:58.7622395Z   origin/main
+2026-12-04T15:18:58.7625268Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-04T15:18:58.7626539Z 90045fcba56e49e22128743f9cfb34058ac09bbe
+2026-12-04T15:18:58.7628881Z ##[endgroup]
+2026-12-04T15:18:58.7630120Z ##[group]Determining the checkout info
+2026-12-04T15:18:58.7631238Z ##[endgroup]
+2026-12-04T15:18:58.7632204Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T15:18:58.7636597Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T15:18:58.7639539Z ##[group]Checking out the ref
+2026-12-04T15:18:58.7640502Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-04T15:18:58.7763379Z Switched to a new branch 'main'
+2026-12-04T15:18:58.7767791Z branch 'main' set up to track 'origin/main'.
+2026-12-04T15:18:58.7777561Z ##[endgroup]
+2026-12-04T15:18:58.7850127Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T15:18:58.7875796Z 90045fcba56e49e22128743f9cfb34058ac09bbe
+2026-12-04T15:18:58.8100661Z ##[group]Run bash scripts/ci/validate-workflows.sh
+2026-12-04T15:18:58.8101254Z [36;1mbash scripts/ci/validate-workflows.sh[0m
+2026-12-04T15:18:58.8136611Z shell: /usr/bin/bash -e {0}
+2026-12-04T15:18:58.8136985Z ##[endgroup]
+2026-12-04T15:18:58.8231508Z === Validating GitHub Workflows & Lifecycle ===
+2026-12-04T15:18:58.8636319Z Validated 6 workflow/action YAML files (workflowVersion=1.1.1, pyyaml=True).
+2026-12-04T15:18:58.8827641Z Post job cleanup.
+2026-12-04T15:18:58.9644551Z [command]/usr/bin/git version
+2026-12-04T15:18:58.9775119Z git version 2.56.1
+2026-12-04T15:18:58.9821958Z Temporarily overriding HOME='/home/runner/work/_temp/a3390c3a-28d8-4942-a5e8-67756728d655' before making global git config changes
+2026-12-04T15:18:58.9823676Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T15:18:58.9824940Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NEXO-DINO/NEXO-DINO
+2026-12-04T15:18:58.9826818Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T15:18:58.9920767Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T15:18:59.0357751Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T15:18:59.0437808Z http.https://github.com/.extraheader
+2026-12-04T15:18:59.0883553Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-04T15:18:59.0889257Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T15:18:59.1040941Z Cleaning up orphan processes
+2026-12-04T15:18:59.1456966Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

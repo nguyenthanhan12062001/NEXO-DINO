@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "workflowVersion": "1.1.1",
+  "workflowVersion": "1.1.3",
   "tagPrefix": "workflow-v",
   "changeClassification": {
     "patch": "Bug fixes, cache tuning, or non-breaking YAML formatting improvements; does not require new workflow tag unless fixing production incident.",
@@ -21,11 +21,11 @@
     "androidMinSdk": 24
   },
   "workflows": {
-    "ci.yml": "1.1.1",
-    "validation.yml": "1.1.1",
-    "build.yml": "1.1.1",
-    "release.yml": "1.1.1",
-    "_reusable-android-setup.yml": "1.1.1"
+    "ci.yml": "1.1.3",
+    "validation.yml": "1.1.2",
+    "build.yml": "1.1.3",
+    "release.yml": "1.1.3",
+    "_reusable-android-setup.yml": "1.1.2"
   },
   "history": [
     {
@@ -45,6 +45,18 @@
       "changeType": "patch",
       "date": "2026-12-04",
       "summary": "Fix actions/setup-java v4.7.1 commit SHA typo, update gradle/actions/setup-gradle pin to v4.4.2, and ensure gradlew executable bit before wrapper runs"
+    },
+    {
+      "workflowVersion": "1.1.2",
+      "changeType": "patch",
+      "date": "2026-12-04",
+      "summary": "Upgrade all external GitHub Actions (checkout v6.0.1, setup-java v5.3.0, setup-gradle v6.2.0 with basic cache provider, upload-artifact v7.0.0, download-artifact v8.0.2) to native Node.js 24 releases"
+    },
+    {
+      "workflowVersion": "1.1.3",
+      "changeType": "patch",
+      "date": "2026-12-04",
+      "summary": "Replace actions/upload-artifact SHA with verified v7.0.1 commit SHA (043fb46d1a93c77aae656e7c1c64a875d1fc6a0a) and collect nested release artifacts reliably in release.yml"
     }
   ]
 }

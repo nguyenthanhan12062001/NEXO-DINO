@@ -1,0 +1,31 @@
+﻿2026-12-04T15:22:24.4313605Z Current runner version: '2.338.2'
+2026-12-04T15:22:24.4334420Z ##[group]Runner Image Provisioner
+2026-12-04T15:22:24.4335233Z Hosted Compute Agent
+2026-12-04T15:22:24.4335810Z Version: 20261111.635
+2026-12-04T15:22:24.4336359Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T15:22:24.4337062Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T15:22:24.4337702Z Worker ID: {08984cab-f660-4415-a69c-c7cbec89814c}
+2026-12-04T15:22:24.4338318Z Region: westus3
+2026-12-04T15:22:24.4339128Z Cloud: Azure
+2026-12-04T15:22:24.4339605Z ##[endgroup]
+2026-12-04T15:22:24.4340792Z ##[group]Operating System
+2026-12-04T15:22:24.4341384Z Ubuntu
+2026-12-04T15:22:24.4342038Z 26.04.1
+2026-12-04T15:22:24.4342569Z LTS
+2026-12-04T15:22:24.4343068Z ##[endgroup]
+2026-12-04T15:22:24.4343619Z ##[group]Runner Image
+2026-12-04T15:22:24.4344156Z Image: ubuntu-26.04
+2026-12-04T15:22:24.4344713Z Version: 20261129.15.1
+2026-12-04T15:22:24.4345777Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-04T15:22:24.4347127Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-04T15:22:24.4347941Z ##[endgroup]
+2026-12-04T15:22:24.4348934Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T15:22:24.4350764Z Contents: read
+2026-12-04T15:22:24.4351357Z Metadata: read
+2026-12-04T15:22:24.4352096Z ##[endgroup]
+2026-12-04T15:22:24.4353949Z Secret source: Actions
+2026-12-04T15:22:24.4354783Z Cache mode: write
+2026-12-04T15:22:24.4355435Z Prepare workflow directory
+2026-12-04T15:22:24.4662840Z Prepare all required actions
+2026-12-04T15:22:24.4717004Z Getting action download info
+2026-12-04T15:22:24.8255163Z ##[error]Unable to resolve action `actions/***-artifact@ea165f8d65b6e75b540449e92b4886f42607fa4b`, unable to find version `ea165f8d65b6e75b540449e92b4886f42607fa4b`

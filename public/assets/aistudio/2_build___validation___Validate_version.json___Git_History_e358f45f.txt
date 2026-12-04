@@ -1,0 +1,397 @@
+﻿2026-12-04T15:21:33.2812498Z Current runner version: '2.338.2'
+2026-12-04T15:21:33.2892401Z ##[group]Runner Image Provisioner
+2026-12-04T15:21:33.2893800Z Hosted Compute Agent
+2026-12-04T15:21:33.2894808Z Version: 20261111.635
+2026-12-04T15:21:33.2896002Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T15:21:33.2897302Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T15:21:33.2898467Z Worker ID: {35a83934-5907-415b-b472-c2d5940d7531}
+2026-12-04T15:21:33.2899931Z Region: eastus2
+2026-12-04T15:21:33.2901006Z Cloud: Azure
+2026-12-04T15:21:33.2902155Z ##[endgroup]
+2026-12-04T15:21:33.2904842Z ##[group]Operating System
+2026-12-04T15:21:33.2905931Z Ubuntu
+2026-12-04T15:21:33.2907591Z 26.04.1
+2026-12-04T15:21:33.2908484Z LTS
+2026-12-04T15:21:33.2909486Z ##[endgroup]
+2026-12-04T15:21:33.2910582Z ##[group]Runner Image
+2026-12-04T15:21:33.2932184Z Image: ubuntu-26.04
+2026-12-04T15:21:33.2933432Z Version: 20261129.15.1
+2026-12-04T15:21:33.2935933Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-04T15:21:33.2938775Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-04T15:21:33.2940866Z ##[endgroup]
+2026-12-04T15:21:33.2942876Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T15:21:33.2946680Z Contents: read
+2026-12-04T15:21:33.2947732Z Metadata: read
+2026-12-04T15:21:33.2948864Z ##[endgroup]
+2026-12-04T15:21:33.2972639Z Secret source: Actions
+2026-12-04T15:21:33.2974303Z Cache mode: write
+2026-12-04T15:21:33.2976052Z Prepare workflow directory
+2026-12-04T15:21:33.4025766Z Prepare all required actions
+2026-12-04T15:21:33.4197813Z Getting action download info
+2026-12-04T15:21:33.6403208Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-04T15:21:33.7654368Z Download action repository 'actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00' (SHA:c5195efecf7bdfc987ee8bae7a71cb8b11521c00)
+2026-12-04T15:21:34.0039742Z Download action repository 'gradle/actions@017a9effdb900e5b5b2fddfb590a105619dca3c3' (SHA:017a9effdb900e5b5b2fddfb590a105619dca3c3)
+2026-12-04T15:21:34.7128364Z Uses: nguyenthanhan12062001/NEXO-DINO/.github/workflows/validation.yml@refs/heads/main (90045fcba56e49e22128743f9cfb34058ac09bbe)
+2026-12-04T15:21:34.7134091Z ##[group] Inputs
+2026-12-04T15:21:34.7134676Z   channel: stable
+2026-12-04T15:21:34.7135579Z   allow_missing_git: false
+2026-12-04T15:21:34.7136168Z ##[endgroup]
+2026-12-04T15:21:34.7136902Z Complete job name: build / validation / Validate version.json & Git History
+2026-12-04T15:21:34.8139702Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-04T15:21:34.8141630Z with:
+2026-12-04T15:21:34.8142114Z   fetch-depth: 0
+2026-12-04T15:21:34.8142583Z   fetch-tags: true
+2026-12-04T15:21:34.8143151Z   repository: nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:21:34.8147900Z   token: ***
+2026-12-04T15:21:34.8148379Z   ssh-strict: true
+2026-12-04T15:21:34.8148850Z   ssh-user: git
+2026-12-04T15:21:34.8149354Z   persist-credentials: true
+2026-12-04T15:21:34.8149904Z   clean: true
+2026-12-04T15:21:34.8150392Z   sparse-checkout-cone-mode: true
+2026-12-04T15:21:34.8151284Z   show-progress: true
+2026-12-04T15:21:34.8151778Z   lfs: false
+2026-12-04T15:21:34.8152214Z   submodules: false
+2026-12-04T15:21:34.8152694Z   set-safe-directory: true
+2026-12-04T15:21:34.8153601Z ##[endgroup]
+2026-12-04T15:21:35.1686770Z Syncing repository: nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:21:35.1690865Z ##[group]Getting Git version info
+2026-12-04T15:21:35.1692973Z Working directory is '/home/runner/work/NEXO-DINO/NEXO-DINO'
+2026-12-04T15:21:35.1752627Z [command]/usr/bin/git version
+2026-12-04T15:21:35.1872596Z git version 2.56.1
+2026-12-04T15:21:35.1933074Z ##[endgroup]
+2026-12-04T15:21:35.1949984Z Temporarily overriding HOME='/home/runner/work/_temp/1ef80cd3-3e3d-4cd2-bd10-6c95f7d5980f' before making global git config changes
+2026-12-04T15:21:35.1955106Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T15:21:35.1959834Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NEXO-DINO/NEXO-DINO
+2026-12-04T15:21:35.2113871Z Deleting the contents of '/home/runner/work/NEXO-DINO/NEXO-DINO'
+2026-12-04T15:21:35.2123522Z ##[group]Initializing the repository
+2026-12-04T15:21:35.2157548Z [command]/usr/bin/git init /home/runner/work/NEXO-DINO/NEXO-DINO
+2026-12-04T15:21:35.2423379Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T15:21:35.2445051Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T15:21:35.2464837Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T15:21:35.2483020Z hint: call:
+2026-12-04T15:21:35.2502100Z hint:
+2026-12-04T15:21:35.2522500Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T15:21:35.2535471Z hint:
+2026-12-04T15:21:35.2542727Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T15:21:35.2563090Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T15:21:35.2582021Z hint:
+2026-12-04T15:21:35.2602110Z hint: 	git branch -m <name>
+2026-12-04T15:21:35.2622087Z hint:
+2026-12-04T15:21:35.2645563Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T15:21:35.2653205Z Initialized empty Git repository in /home/runner/work/NEXO-DINO/NEXO-DINO/.git/
+2026-12-04T15:21:35.2738701Z [command]/usr/bin/git remote add origin https://github.com/nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:21:35.2788551Z ##[endgroup]
+2026-12-04T15:21:35.2802162Z ##[group]Disabling automatic garbage collection
+2026-12-04T15:21:35.2822526Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T15:21:35.2903401Z ##[endgroup]
+2026-12-04T15:21:35.2919318Z ##[group]Setting up auth
+2026-12-04T15:21:35.2932994Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T15:21:35.3007381Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T15:21:35.3888424Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T15:21:35.3939474Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T15:21:35.4257389Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T15:21:35.4304155Z ##[endgroup]
+2026-12-04T15:21:35.4307911Z ##[group]Fetching the repository
+2026-12-04T15:21:35.4319557Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-04T15:21:35.9493344Z From https://github.com/nguyenthanhan12062001/NEXO-DINO
+2026-12-04T15:21:35.9502643Z  * [new branch]      main       -> origin/main
+2026-12-04T15:21:35.9562669Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-04T15:21:35.9577639Z   origin/main
+2026-12-04T15:21:35.9613980Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-04T15:21:35.9643609Z 90045fcba56e49e22128743f9cfb34058ac09bbe
+2026-12-04T15:21:35.9681895Z ##[endgroup]
+2026-12-04T15:21:35.9685207Z ##[group]Determining the checkout info
+2026-12-04T15:21:35.9688955Z ##[endgroup]
+2026-12-04T15:21:35.9691407Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T15:21:35.9767705Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T15:21:35.9809651Z ##[group]Checking out the ref
+2026-12-04T15:21:35.9830428Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-04T15:21:36.0077564Z Switched to a new branch 'main'
+2026-12-04T15:21:36.0082440Z branch 'main' set up to track 'origin/main'.
+2026-12-04T15:21:36.0136014Z ##[endgroup]
+2026-12-04T15:21:36.0223405Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T15:21:36.0255678Z 90045fcba56e49e22128743f9cfb34058ac09bbe
+2026-12-04T15:21:36.0825925Z ##[group]Run actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+2026-12-04T15:21:36.0827570Z with:
+2026-12-04T15:21:36.0828424Z   distribution: temurin
+2026-12-04T15:21:36.0829398Z   java-version: 17
+2026-12-04T15:21:36.0830323Z   java-package: jdk
+2026-12-04T15:21:36.0831393Z   check-latest: false
+2026-12-04T15:21:36.0832352Z   server-id: github
+2026-12-04T15:21:36.0833318Z   server-username: GITHUB_ACTOR
+2026-12-04T15:21:36.0834432Z   server-password: GITHUB_TOKEN
+2026-12-04T15:21:36.0835537Z   overwrite-settings: true
+2026-12-04T15:21:36.0836563Z   job-status: success
+2026-12-04T15:21:36.0845463Z   token: ***
+2026-12-04T15:21:36.0846356Z ##[endgroup]
+2026-12-04T15:21:36.2914035Z ##[group]Installed distributions
+2026-12-04T15:21:36.3073509Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-04T15:21:36.3093807Z (node:2163) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T15:21:36.3098287Z Setting Java 17.0.21+2 as the default
+2026-12-04T15:21:36.3109168Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T15:21:36.3112948Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-04T15:21:36.3471848Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-04T15:21:36.3531347Z 
+2026-12-04T15:21:36.3553656Z Java configuration:
+2026-12-04T15:21:36.3563117Z   Distribution: temurin
+2026-12-04T15:21:36.3592051Z   Version: 17.0.21+2
+2026-12-04T15:21:36.3595330Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:21:36.3621343Z 
+2026-12-04T15:21:36.3630957Z ##[endgroup]
+2026-12-04T15:21:36.3688763Z Creating settings.xml with server-id: github
+2026-12-04T15:21:36.3701432Z Writing to /home/runner/.m2/settings.xml
+2026-12-04T15:21:36.4382352Z ##[group]Run gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3
+2026-12-04T15:21:36.4384041Z with:
+2026-12-04T15:21:36.4384869Z   cache-disabled: false
+2026-12-04T15:21:36.4385829Z   cache-read-only: false
+2026-12-04T15:21:36.4386809Z   cache-write-only: false
+2026-12-04T15:21:36.4387830Z   cache-overwrite-existing: false
+2026-12-04T15:21:36.4388908Z   cache-cleanup: on-success
+2026-12-04T15:21:36.4390052Z   gradle-home-cache-includes: caches
+notifications
+
+2026-12-04T15:21:36.4391515Z   add-job-summary: always
+2026-12-04T15:21:36.4392585Z   add-job-summary-as-pr-comment: never
+2026-12-04T15:21:36.4393715Z   dependency-graph: disabled
+2026-12-04T15:21:36.4394933Z   dependency-graph-report-dir: dependency-graph-reports
+2026-12-04T15:21:36.4396662Z   dependency-graph-continue-on-failure: true
+2026-12-04T15:21:36.4398213Z   build-scan-publish: false
+2026-12-04T15:21:36.4399244Z   validate-wrappers: true
+2026-12-04T15:21:36.4400264Z   allow-snapshot-wrappers: false
+2026-12-04T15:21:36.4402324Z   gradle-home-cache-strict-match: false
+2026-12-04T15:21:36.4404330Z   workflow-job-context: null
+2026-12-04T15:21:36.4419261Z   github-token: ***
+2026-12-04T15:21:36.4420200Z env:
+2026-12-04T15:21:36.4421662Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:21:36.4423582Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:21:36.4425102Z ##[endgroup]
+2026-12-04T15:21:37.9622134Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+2026-12-04T15:21:37.9623352Z Preparing cache for cleanup.
+2026-12-04T15:21:37.9641799Z ##[group]Restore Gradle state from cache
+2026-12-04T15:21:38.0480898Z Cache hit for: gradle-home-v1|Linux-X64|validate_version[85166429f6f4022e7410112801e2c603]-90045fcba56e49e22128743f9cfb34058ac09bbe
+2026-12-04T15:21:38.1464892Z Received 392244 of 392244 (100.0%), 8.1 MBs/sec
+2026-12-04T15:21:38.1467335Z Cache Size: ~0 MB (392244 B)
+2026-12-04T15:21:38.1572372Z [command]/usr/bin/tar -xf /home/runner/work/_temp/6ea5485b-1243-43c8-b01e-a6c3e22febb5/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:38.2288435Z Cache restored successfully
+2026-12-04T15:21:38.2307441Z Restored cache entry with key gradle-home-v1|Linux-X64|validate_version[85166429f6f4022e7410112801e2c603]-90045fcba56e49e22128743f9cfb34058ac09bbe to /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 265ms
+2026-12-04T15:21:38.3384618Z Cache hit for: gradle-kotlin-dsl-v1-511de06f240ed2818df9d9b90f50fa7b
+2026-12-04T15:21:38.3478807Z Cache hit for: gradle-transforms-v1-4936ec35e2871e71f16f87a94274e5bb
+2026-12-04T15:21:38.3610993Z Cache hit for: gradle-generated-gradle-jars-v1-cb4b032a7d08b9bf1e84e9eacaebcc29
+2026-12-04T15:21:38.3675315Z Cache hit for: gradle-groovy-dsl-v1-032cfdef29099e2b39390798eb8ac639
+2026-12-04T15:21:38.4057443Z Cache hit for: gradle-dependencies-v1-c7f31ccd2a1807911a482f97b60623b6
+2026-12-04T15:21:38.4062277Z Cache hit for: gradle-instrumented-jars-v1-2cd68730f267ce2f7e40be575758366f
+2026-12-04T15:21:38.4226385Z Cache hit for: gradle-wrapper-zips-v1-8c0de4c6bda6041d6e054bf825a89c98
+2026-12-04T15:21:38.5314284Z Received 70286 of 70286 (100.0%), 0.8 MBs/sec
+2026-12-04T15:21:38.5321319Z Cache Size: ~0 MB (70286 B)
+2026-12-04T15:21:38.7839737Z Received 110759 of 110759 (100.0%), 0.3 MBs/sec
+2026-12-04T15:21:38.7841352Z Cache Size: ~0 MB (110759 B)
+2026-12-04T15:21:38.9083481Z Received 122527 of 122527 (100.0%), 0.3 MBs/sec
+2026-12-04T15:21:38.9091112Z Cache Size: ~0 MB (122527 B)
+2026-12-04T15:21:39.3763096Z Received 50331648 of 66104155 (76.1%), 47.8 MBs/sec
+2026-12-04T15:21:39.4571984Z Received 25216192 of 41993408 (60.0%), 23.4 MBs/sec
+2026-12-04T15:21:39.4621773Z Received 25165824 of 119122780 (21.1%), 23.6 MBs/sec
+2026-12-04T15:21:39.5079686Z Received 37748736 of 136352643 (27.7%), 35.4 MBs/sec
+2026-12-04T15:21:39.5120432Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f1e831f1-cc5d-411a-aad5-c97494dbb9fa/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:39.6319746Z Cache restored successfully
+2026-12-04T15:21:39.6472392Z Restored cache entry with key gradle-instrumented-jars-v1-2cd68730f267ce2f7e40be575758366f to /home/runner/.gradle/caches/jars-*/*/ in 1415ms
+2026-12-04T15:21:39.7152091Z Received 66104155 of 66104155 (100.0%), 46.9 MBs/sec
+2026-12-04T15:21:39.7153418Z Cache Size: ~63 MB (66104155 B)
+2026-12-04T15:21:39.8098007Z [command]/usr/bin/tar -xf /home/runner/work/_temp/3a8e2a09-9003-48f6-bdc1-4b2419a536dd/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:39.9382021Z Cache restored successfully
+2026-12-04T15:21:39.9416532Z [command]/usr/bin/tar -xf /home/runner/work/_temp/8910ece8-4fd1-4e2e-a61b-cb46f392a09f/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:39.9578900Z Restored cache entry with key gradle-groovy-dsl-v1-032cfdef29099e2b39390798eb8ac639 to /home/runner/.gradle/caches/*/groovy-dsl/*/ in 1725ms
+2026-12-04T15:21:40.1330355Z Received 41993408 of 41993408 (100.0%), 23.5 MBs/sec
+2026-12-04T15:21:40.1333600Z Cache Size: ~40 MB (41993408 B)
+2026-12-04T15:21:40.1705844Z Cache restored successfully
+2026-12-04T15:21:40.1766420Z Restored cache entry with key gradle-kotlin-dsl-v1-511de06f240ed2818df9d9b90f50fa7b to /home/runner/.gradle/caches/*/kotlin-dsl/accessors/*/,/home/runner/.gradle/caches/*/kotlin-dsl/scripts/*/ in 1941ms
+2026-12-04T15:21:40.4552127Z Received 119122780 of 119122780 (100.0%), 56.4 MBs/sec
+2026-12-04T15:21:40.4552863Z Cache Size: ~114 MB (119122780 B)
+2026-12-04T15:21:40.4611612Z [command]/usr/bin/tar -xf /home/runner/work/_temp/5cacd516-b249-4101-b78c-b4ddcfaa7068/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:40.5197134Z Received 130023424 of 136352643 (95.4%), 61.1 MBs/sec
+2026-12-04T15:21:40.5900423Z [command]/usr/bin/tar -xf /home/runner/work/_temp/2b945134-6841-4557-bee3-f3e277ed5c38/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:40.6083036Z [command]/usr/bin/tar -xf /home/runner/work/_temp/13478d64-b411-442e-bc53-c9f128f165ce/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:40.6752277Z Received 136352643 of 136352643 (100.0%), 59.6 MBs/sec
+2026-12-04T15:21:40.6762147Z Cache Size: ~130 MB (136352643 B)
+2026-12-04T15:21:40.6843167Z [command]/usr/bin/tar -xf /home/runner/work/_temp/6a733a06-51f6-40ef-884b-2c1275ec3c84/cache.tzst -P -C /home/runner/work/NEXO-DINO/NEXO-DINO --use-compress-program unzstd
+2026-12-04T15:21:41.3497385Z Cache restored successfully
+2026-12-04T15:21:41.5713586Z Cache restored successfully
+2026-12-04T15:21:41.5923087Z Restored cache entry with key gradle-wrapper-zips-v1-8c0de4c6bda6041d6e054bf825a89c98 to /home/runner/.gradle/wrapper/dists/gradle-9.3.1-bin/23ovyewtku6u96viwx3xl3oks in 3359ms
+2026-12-04T15:21:41.6242885Z Restored cache entry with key gradle-dependencies-v1-c7f31ccd2a1807911a482f97b60623b6 to /home/runner/.gradle/caches/modules-*/files-*/*/*/*/* in 3392ms
+2026-12-04T15:21:41.6525243Z Cache restored successfully
+2026-12-04T15:21:41.6549807Z Restored cache entry with key gradle-generated-gradle-jars-v1-cb4b032a7d08b9bf1e84e9eacaebcc29 to /home/runner/.gradle/caches/9.3.1/generated-gradle-jars/gradle-api-9.3.1.jar in 3425ms
+2026-12-04T15:21:41.9619001Z Cache restored successfully
+2026-12-04T15:21:41.9877758Z Restored cache entry with key gradle-transforms-v1-4936ec35e2871e71f16f87a94274e5bb to /home/runner/.gradle/caches/transforms-4/*/,/home/runner/.gradle/caches/*/transforms/*/ in 3752ms
+2026-12-04T15:21:41.9995863Z ##[endgroup]
+2026-12-04T15:21:42.0070134Z ##[group]All Gradle Wrapper jars are valid
+2026-12-04T15:21:42.0072245Z ✓ Found known Gradle Wrapper JAR files:
+2026-12-04T15:21:42.0073679Z   b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13 gradle/wrapper/gradle-wrapper.jar
+2026-12-04T15:21:42.0075587Z ##[endgroup]
+2026-12-04T15:21:42.0878612Z ##[group]Run chmod +x gradlew
+2026-12-04T15:21:42.0879215Z [36;1mchmod +x gradlew[0m
+2026-12-04T15:21:42.0879651Z [36;1mARGS=""[0m
+2026-12-04T15:21:42.0880066Z [36;1mif [ -n "stable" ]; then[0m
+2026-12-04T15:21:42.0880653Z [36;1m  ARGS="$ARGS -PreleaseChannel=stable"[0m
+2026-12-04T15:21:42.0881434Z [36;1mfi[0m
+2026-12-04T15:21:42.0881834Z [36;1mif [ "false" = "true" ]; then[0m
+2026-12-04T15:21:42.0882448Z [36;1m  ARGS="$ARGS -PallowMissingGitHistory=true"[0m
+2026-12-04T15:21:42.0883014Z [36;1mfi[0m
+2026-12-04T15:21:42.0883572Z [36;1m./gradlew validateVersionHistory printVersionInfo $ARGS[0m
+2026-12-04T15:21:42.0936874Z shell: /usr/bin/bash -e {0}
+2026-12-04T15:21:42.0937196Z env:
+2026-12-04T15:21:42.0937565Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:21:42.0938144Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:21:42.0938623Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-04T15:21:42.0939027Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-04T15:21:42.0939368Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-04T15:21:42.0939718Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-04T15:21:42.0940204Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-04T15:21:42.0940908Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-04T15:21:42.0941292Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-04T15:21:42.0941609Z ##[endgroup]
+2026-12-04T15:21:45.1103751Z Starting a Gradle Daemon (subsequent builds will be faster)
+2026-12-04T15:21:49.3104745Z Calculating task graph as no cached configuration is available for tasks: validateVersionHistory printVersionInfo
+2026-12-04T15:22:01.5089329Z 
+2026-12-04T15:22:01.5099862Z > Task :printVersionInfo
+2026-12-04T15:22:01.5100644Z App Channel      : stable
+2026-12-04T15:22:01.5101553Z App Version Name : 1.0.0
+2026-12-04T15:22:01.5102222Z App Version Code : 1
+2026-12-04T15:22:01.5102859Z Min Supported    : 1
+2026-12-04T15:22:01.5103487Z Workflow Version : 1.1.1
+2026-12-04T15:22:01.6111326Z 
+2026-12-04T15:22:01.6161770Z > Task :validateVersionHistory
+2026-12-04T15:22:01.6181455Z Version history validation passed (stable: 1.0.0 / 1)
+2026-12-04T15:22:01.6192040Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796397710871.json
+2026-12-04T15:22:01.6219623Z 
+2026-12-04T15:22:01.6231458Z BUILD SUCCESSFUL in 19s
+2026-12-04T15:22:01.6986843Z 2 actionable tasks: 2 executed
+2026-12-04T15:22:01.7021589Z Configuration cache entry stored.
+2026-12-04T15:22:02.0349052Z ##[group]Run python3 - <<'PY' >> "$GITHUB_OUTPUT"
+2026-12-04T15:22:02.0349554Z [36;1mpython3 - <<'PY' >> "$GITHUB_OUTPUT"[0m
+2026-12-04T15:22:02.0349908Z [36;1mimport json, os[0m
+2026-12-04T15:22:02.0350221Z [36;1mm = json.load(open("version.json"))[0m
+2026-12-04T15:22:02.0350566Z [36;1mreq = "stable".strip()[0m
+2026-12-04T15:22:02.0351433Z [36;1mch = req if req else m["activeChannel"][0m
+2026-12-04T15:22:02.0351790Z [36;1mb = m[ch][0m
+2026-12-04T15:22:02.0352081Z [36;1mprint(f"channel={ch}")[0m
+2026-12-04T15:22:02.0352421Z [36;1mprint(f"version_name={b['versionName']}")[0m
+2026-12-04T15:22:02.0352803Z [36;1mprint(f"version_code={b['versionCode']}")[0m
+2026-12-04T15:22:02.0353126Z [36;1mPY[0m
+2026-12-04T15:22:02.0386000Z shell: /usr/bin/bash -e {0}
+2026-12-04T15:22:02.0386306Z env:
+2026-12-04T15:22:02.0386676Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:22:02.0387295Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-04T15:22:02.0387788Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-04T15:22:02.0388143Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-04T15:22:02.0388478Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-04T15:22:02.0388820Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-04T15:22:02.0389323Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-04T15:22:02.0389864Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-04T15:22:02.0390245Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-04T15:22:02.0390561Z ##[endgroup]
+2026-12-04T15:22:02.0887094Z Post job cleanup.
+2026-12-04T15:22:02.3865464Z In post-action step
+2026-12-04T15:22:02.3886032Z ##[group]Stopping Gradle daemons
+2026-12-04T15:22:02.3902371Z Stopping Gradle daemons for /home/runner/.gradle/wrapper/dists/gradle-9.3.1-bin/23ovyewtku6u96viwx3xl3oks/gradle-9.3.1
+2026-12-04T15:22:02.3922110Z [command]/home/runner/.gradle/wrapper/dists/gradle-9.3.1-bin/23ovyewtku6u96viwx3xl3oks/gradle-9.3.1/bin/gradle --stop
+2026-12-04T15:22:03.6932134Z Stopping Daemon(s)
+2026-12-04T15:22:03.7211756Z 1 Daemon stopped
+2026-12-04T15:22:03.7582426Z ##[endgroup]
+2026-12-04T15:22:03.7618618Z ##[group]Provision Gradle >= 9.3.1
+2026-12-04T15:22:06.6866498Z Gradle version 9.9.3 is available at /usr/bin/gradle and >= 9.3.1. Not installing.
+2026-12-04T15:22:06.6869666Z ##[endgroup]
+2026-12-04T15:22:06.6874667Z ##[group]Executing Gradle to clean up caches
+2026-12-04T15:22:06.6875784Z Cleaning up caches last used before 1796397697962
+2026-12-04T15:22:06.6879749Z [command]/usr/bin/gradle -g /home/runner/.gradle -I init.gradle --info --no-daemon --no-scan --build-cache -DGITHUB_DEPENDENCY_GRAPH_ENABLED=false -DGRADLE_ACTIONS_SKIP_BUILD_RESULT_CAPTURE=true noop
+2026-12-04T15:22:07.3693330Z Initialized native services in: /home/runner/.gradle/native
+2026-12-04T15:22:07.3759768Z Initialized jansi services in: /home/runner/.gradle/native
+2026-12-04T15:22:07.6163024Z The current JVM process isn't compatible with build requirement. The maximum heap size is insufficient.
+2026-12-04T15:22:07.6164026Z 
+2026-12-04T15:22:07.7169465Z To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+2026-12-04T15:22:07.8233459Z Starting process 'Gradle build daemon'. Working directory: /home/runner/.gradle/daemon/9.9.3 Command: /usr/lib/jvm/temurin-17-jdk-amd64/bin/java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED -XX:MaxMetaspaceSize=384m -XX:+HeapDumpOnOutOfMemoryError -Xms256m -Xmx512m -Dfile.encoding=UTF-8 -Duser.country -Duser.language=en -Duser.variant -cp /usr/share/gradle-9.9.3/lib/gradle-daemon-main-9.9.3.jar -javaagent:/usr/share/gradle-9.9.3/lib/agents/gradle-instrumentation-agent-9.9.3.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.9.3
+2026-12-04T15:22:07.8241773Z Successfully started process 'Gradle build daemon'
+2026-12-04T15:22:10.9161125Z An attempt to start the daemon took 3.103 secs.
+2026-12-04T15:22:11.0165440Z The client will now receive all logging from the daemon (pid: 2499). The daemon log file: /home/runner/.gradle/daemon/9.9.3/daemon-2499.out.log
+2026-12-04T15:22:11.0191625Z Daemon will be stopped at the end of the build 
+2026-12-04T15:22:11.9176518Z Using 2 worker leases.
+2026-12-04T15:22:12.0163464Z Operational build model parameters: {cachingModelBuilding=false, configurationCache=false, configurationCacheDisabledReason=null, configurationCacheParallelLoad=false, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, isolatedProjectsDiagnostics=false, isolatedProjectsDangerouslyIgnoreProblems=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=false, vintage=true}
+2026-12-04T15:22:12.7160315Z Received JVM installation metadata from '/usr/lib/jvm/temurin-17-jdk-amd64': {JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64, JAVA_VERSION=17.0.21.1, JAVA_VENDOR=Eclipse Adoptium, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=17.0.21.1+2, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=17.0.21.1+2, VM_VENDOR=Eclipse Adoptium, OS_ARCH=amd64}
+2026-12-04T15:22:13.3161934Z Watching the file system is configured to be enabled if available
+2026-12-04T15:22:13.3189643Z Now considering [/home/runner/work/_temp/dummy-cleanup-project] as hierarchies to watch
+2026-12-04T15:22:13.3191184Z File system watching is active
+2026-12-04T15:22:14.1163772Z Caching disabled for Groovy DSL script compilation (cp_init) because:
+2026-12-04T15:22:14.1165006Z   Build cache is disabled
+2026-12-04T15:22:14.1165748Z   Not worth caching.
+2026-12-04T15:22:14.1166940Z Compiling initialization script '/home/runner/work/_temp/dummy-cleanup-project/init.gradle' using SubsetScriptTransformer.
+2026-12-04T15:22:16.5162578Z Caching disabled for Groovy DSL script compilation (init) because:
+2026-12-04T15:22:16.5191406Z   Build cache is disabled
+2026-12-04T15:22:16.5192194Z   Not worth caching.
+2026-12-04T15:22:16.5212280Z Compiling initialization script '/home/runner/work/_temp/dummy-cleanup-project/init.gradle' using BuildScriptTransformer.
+2026-12-04T15:22:17.5165711Z gradle/actions: Not capturing build results
+2026-12-04T15:22:17.8168739Z Starting Build
+2026-12-04T15:22:17.9160559Z Settings evaluated using settings file '/home/runner/work/_temp/dummy-cleanup-project/settings.gradle'.
+2026-12-04T15:22:17.9173743Z Using local directory build cache for the root build (location = /home/runner/.gradle/caches/build-cache-1, remove unused entries = older than 2026-12-04 15:21:37 UTC).
+2026-12-04T15:22:18.0167888Z Projects loaded. Root project using build file '/home/runner/work/_temp/dummy-cleanup-project/build.gradle'.
+2026-12-04T15:22:18.0182668Z Included projects: [root project 'dummy-cleanup-project']
+2026-12-04T15:22:18.4168615Z 
+2026-12-04T15:22:18.4192627Z > Configure project :
+2026-12-04T15:22:18.4212103Z Evaluating root project 'dummy-cleanup-project' using build file '/home/runner/work/_temp/dummy-cleanup-project/build.gradle'.
+2026-12-04T15:22:18.4241262Z All projects evaluated.
+2026-12-04T15:22:18.4242046Z Task name matched 'noop'
+2026-12-04T15:22:18.4260318Z Selected primary task 'noop' from project :
+2026-12-04T15:22:18.5184170Z Tasks to be executed: [task ':noop']
+2026-12-04T15:22:18.5185549Z Tasks that were excluded: []
+2026-12-04T15:22:18.5193149Z Resolve mutations for :noop (Thread[included builds,5,main]) started.
+2026-12-04T15:22:18.5194378Z :noop (Thread[Execution worker,5,main]) started.
+2026-12-04T15:22:18.5194971Z 
+2026-12-04T15:22:18.5195314Z > Task :noop UP-TO-DATE
+2026-12-04T15:22:18.5195998Z Skipping task ':noop' as it has no actions.
+2026-12-04T15:22:18.6191775Z 
+2026-12-04T15:22:18.6211648Z BUILD SUCCESSFUL in 11s
+2026-12-04T15:22:18.6238742Z Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+2026-12-04T15:22:18.6254576Z Build cache (/home/runner/.gradle/caches/build-cache-1) removing files not accessed on or after Fri Dec 04 15:21:37 UTC 2026.
+2026-12-04T15:22:18.6261563Z Build cache (/home/runner/.gradle/caches/build-cache-1) cleanup deleted 9 files/directories.
+2026-12-04T15:22:18.6262710Z Build cache (/home/runner/.gradle/caches/build-cache-1) cleaned up in 0.014 secs.
+2026-12-04T15:22:18.6263854Z jars (/home/runner/.gradle/caches/jars-9) cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.6265029Z jars (/home/runner/.gradle/caches/jars-9) removing files not accessed on or after Fri Dec 04 15:21:37 UTC 2026.
+2026-12-04T15:22:18.7176530Z jars (/home/runner/.gradle/caches/jars-9) cleanup deleted 1 files/directories.
+2026-12-04T15:22:18.7229558Z jars (/home/runner/.gradle/caches/jars-9) cleaned up in 0.019 secs.
+2026-12-04T15:22:18.7232503Z groovy-dsl removing files not accessed on or after Fri Dec 04 15:21:37 UTC 2026.
+2026-12-04T15:22:18.7259564Z groovy-dsl cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.7276420Z groovy-dsl cleaned up in 0.012 secs.
+2026-12-04T15:22:18.7304791Z artifact cache (/home/runner/.gradle/caches/modules-2) cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.7314978Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/resources-2.1] cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.7332488Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/resources-2.1] removing files not accessed on or after Fri Dec 04 15:21:37 UTC 2026.
+2026-12-04T15:22:18.7363619Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/resources-2.1] cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.7372213Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/files-2.1] cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.7392247Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/files-2.1] removing files not accessed on or after Fri Dec 04 15:21:37 UTC 2026.
+2026-12-04T15:22:18.9789503Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/files-2.1] cleanup deleted 323 files/directories.
+2026-12-04T15:22:18.9862792Z artifact cache (/home/runner/.gradle/caches/modules-2) [subdir: /home/runner/.gradle/caches/modules-2/metadata-2.107] cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.9902449Z artifact cache (/home/runner/.gradle/caches/modules-2) cleanup deleted 0 files/directories.
+2026-12-04T15:22:18.9904127Z artifact cache (/home/runner/.gradle/caches/modules-2) cleaned up in 0.311 secs.
+2026-12-04T15:22:19.1153117Z ##[endgroup]
+2026-12-04T15:22:19.1168559Z ##[group]Caching Gradle state
+2026-12-04T15:22:19.1170163Z Cache hit occurred on the cache key gradle-home-v1|Linux-X64|validate_version[85166429f6f4022e7410112801e2c603]-90045fcba56e49e22128743f9cfb34058ac09bbe, not saving cache.
+2026-12-04T15:22:19.1182848Z ##[endgroup]
+2026-12-04T15:22:19.1183730Z Generating Job Summary
+2026-12-04T15:22:19.1196163Z Completed post-action step
+2026-12-04T15:22:19.1414214Z Post job cleanup.
+2026-12-04T15:22:19.2875852Z (node:2555) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T15:22:19.2877782Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T15:22:19.3187688Z Post job cleanup.
+2026-12-04T15:22:19.4731729Z [command]/usr/bin/git version
+2026-12-04T15:22:19.4854165Z git version 2.56.1
+2026-12-04T15:22:19.4922753Z Temporarily overriding HOME='/home/runner/work/_temp/e5d3d299-0803-449c-aa3e-c0522f5015f2' before making global git config changes
+2026-12-04T15:22:19.4924296Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T15:22:19.4925577Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NEXO-DINO/NEXO-DINO
+2026-12-04T15:22:19.4976957Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T15:22:19.5031256Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T15:22:19.5507853Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T15:22:19.5558559Z http.https://github.com/.extraheader
+2026-12-04T15:22:19.5592243Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-04T15:22:19.5650907Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T15:22:19.6391723Z Evaluate and set job outputs
+2026-12-04T15:22:19.6397099Z Set output 'channel'
+2026-12-04T15:22:19.6398819Z Set output 'version_name'
+2026-12-04T15:22:19.6399665Z Set output 'version_code'
+2026-12-04T15:22:19.6400429Z Cleaning up orphan processes
+2026-12-04T15:22:19.6774012Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00, gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
