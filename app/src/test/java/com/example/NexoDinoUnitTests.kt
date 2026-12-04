@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.audio.AudioSynthesizer
+import com.example.audio.SoundEvent
 import com.example.data.AppLanguage
 import com.example.data.AppearanceTheme
 import com.example.data.BackgroundTheme
@@ -346,5 +348,57 @@ class NexoDinoUnitTests {
             assertTrue(PixelSprites.paletteFor(BackgroundTheme.AUTO_CYCLE, 600, palette).isNight)
             assertFalse(PixelSprites.paletteFor(BackgroundTheme.AUTO_CYCLE, 950, palette).isNight)
         }
+    }
+
+    @Test
+    fun `audio synthesizer generates click-free 44kHz SFX bank for every sound event`() {
+        val bank = AudioSynthesizer.buildSfxBank()
+        assertEquals(SoundEvent.entries.size, bank.size)
+
+        SoundEvent.entries.forEach { event ->
+            val buf = bank[event]!!
+            assertTrue("${event.name} buffer must have meaningful duration", buf.size >= 1000)
+            // Click-guard fade in/out guarantees boundary samples start and end at zero
+            assertEquals("${event.name} must start at zero", 0, buf.first().toInt())
+            assertEquals("${event.name} must end near zero", 0, buf.last().toInt())
+
+            var peak = 0
+            for (s in buf) {
+                val a = abs(s.toInt())
+                if (a > peak) peak = a
+            }
+            assertTrue("${event.name} peak ($peak) must be audible and non-clipping", peak in 1500..32767)
+        }
+    }
+
+    @Test
+    fun `bgm sequencer renders continuous gapless audio and ducks cleanly when paused`() {
+        val activeSeq = AudioSynthesizer.BgmSequencer()
+        val pausedSeq = AudioSynthesizer.BgmSequencer()
+        val frames = 1024
+        val activeBuf = FloatArray(frames)
+        val pausedBuf = FloatArray(frames)
+
+        var activeEnergy = 0.0
+        var pausedEnergy = 0.0
+        repeat(45) { blockIdx ->
+            activeBuf.fill(0f)
+            pausedBuf.fill(0f)
+            activeSeq.renderMix(activeBuf, frames, gain = 0.6f, activeGameplay = true, paused = false)
+            pausedSeq.renderMix(pausedBuf, frames, gain = 0.6f, activeGameplay = true, paused = true)
+
+            var blockPeak = 0f
+            for (i in 0 until frames) {
+                assertFalse("BGM sample must never be NaN", activeBuf[i].isNaN())
+                val a = abs(activeBuf[i])
+                if (a > blockPeak) blockPeak = a
+                activeEnergy += activeBuf[i] * activeBuf[i]
+                pausedEnergy += pausedBuf[i] * pausedBuf[i]
+            }
+            if (blockIdx >= 2) {
+                assertTrue("BGM block $blockIdx should sustain continuous harmonic tail without dead gaps", blockPeak > 0.002f)
+            }
+        }
+        assertTrue("Paused BGM energy ($pausedEnergy) must duck below active ($activeEnergy)", pausedEnergy < activeEnergy * 0.45)
     }
 }

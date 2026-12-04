@@ -5,18 +5,13 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
+import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.sin
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.tanh
+import kotlin.random.Random
 
 enum class SoundEvent {
     JUMP,
@@ -31,13 +26,31 @@ enum class SoundEvent {
 }
 
 /**
- * Lightweight 8-bit chiptune procedural synthesizer (zero external audio files needed, tiny APK size).
- * Plays only when enabled, respects master volume, and never emits audio during Splash Screen.
+ * Low-latency 44.1 kHz real-time streaming audio mixer:
+ * - Zero per-note AudioTrack allocations and zero dead gaps between notes
+ * - 8-voice polyphonic SFX playback with subtle organic pitch micro-variation
+ * - Continuous 4-voice chiptune/arcade BGM with smooth pause ducking & menu/gameplay transitions
+ * - Master soft-clipping limiter (`tanh`) to keep SFX + BGM warm and punchy without distortion
  */
 class RetroAudioEngine(private val context: Context) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var bgmJob: Job? = null
+    private class SfxVoice {
+        @Volatile var active: Boolean = false
+        var buffer: ShortArray = ShortArray(0)
+        var cursor: Float = 0f
+        var pitchRate: Float = 1f
+        var gain: Float = 1f
+    }
+
+    private val voiceLock = Any()
+    private val voices = Array(8) { SfxVoice() }
+    private var nextStealIndex = 0
+
+    private val bgmSequencer = AudioSynthesizer.BgmSequencer()
+    private val sfxBank: Map<SoundEvent, ShortArray> by lazy { AudioSynthesizer.buildSfxBank() }
+
+    private val running = AtomicBoolean(false)
+    private var mixerThread: Thread? = null
 
     @Volatile private var sfxEnabled: Boolean = true
     @Volatile private var bgmEnabled: Boolean = true
@@ -45,28 +58,23 @@ class RetroAudioEngine(private val context: Context) {
     @Volatile private var masterVolume: Float = 0.8f
     @Volatile private var isForeground: Boolean = true
     @Volatile private var isInSplash: Boolean = true
-
-    private val sampleRate = 22050
-    private val cachedSfxBuffers: Map<SoundEvent, ShortArray> = mapOf(
-        SoundEvent.JUMP to synthesizeSweep(320f, 680f, 95, 0.45f),
-        SoundEvent.DUCK to synthesizeSweep(260f, 150f, 70, 0.35f),
-        SoundEvent.LAND to synthesizeNoiseClick(45, 0.25f),
-        SoundEvent.HIT to synthesizeSweep(210f, 70f, 180, 0.6f),
-        SoundEvent.MILESTONE to synthesizeArpeggio(floatArrayOf(523.25f, 659.25f, 783.99f), 55, 0.45f),
-        SoundEvent.NEW_RECORD to synthesizeArpeggio(floatArrayOf(523.25f, 659.25f, 783.99f, 1046.5f), 75, 0.55f),
-        SoundEvent.UI_TAP to synthesizeSweep(540f, 640f, 35, 0.28f),
-        SoundEvent.SKIN_SELECT to synthesizeArpeggio(floatArrayOf(440f, 660f), 50, 0.35f),
-        SoundEvent.GAME_OVER to synthesizeArpeggio(floatArrayOf(392f, 329.63f, 261.63f), 110, 0.5f)
-    )
+    @Volatile private var isGameplayActive: Boolean = false
+    @Volatile private var isGameplayPaused: Boolean = false
 
     fun setSplashActive(active: Boolean) {
         isInSplash = active
-        syncBgmState()
+        syncMixerState()
     }
 
     fun setForeground(foreground: Boolean) {
         isForeground = foreground
-        syncBgmState()
+        if (!foreground) clearActiveVoices()
+        syncMixerState()
+    }
+
+    fun setGameplayState(active: Boolean, paused: Boolean) {
+        isGameplayActive = active
+        isGameplayPaused = paused
     }
 
     fun updateConfig(sfx: Boolean, bgm: Boolean, vibration: Boolean, volume: Float) {
@@ -74,16 +82,42 @@ class RetroAudioEngine(private val context: Context) {
         bgmEnabled = bgm
         vibrationEnabled = vibration
         masterVolume = volume.coerceIn(0f, 1f)
-        syncBgmState()
+        if (!sfx) clearActiveVoices()
+        syncMixerState()
     }
 
     fun playEvent(event: SoundEvent) {
         if (isInSplash || !isForeground || !sfxEnabled || masterVolume <= 0.01f) return
-        val buffer = cachedSfxBuffers[event] ?: return
-        val vol = masterVolume
-        scope.launch {
-            playPcmShort(buffer, vol)
+        val buffer = sfxBank[event] ?: return
+
+        // Micro-pitch variance on high-frequency repetitive cues makes movement feel organic
+        val pitchRate = when (event) {
+            SoundEvent.JUMP -> 0.975f + Random.nextFloat() * 0.055f
+            SoundEvent.LAND -> 0.94f + Random.nextFloat() * 0.12f
+            SoundEvent.DUCK -> 0.97f + Random.nextFloat() * 0.06f
+            SoundEvent.UI_TAP -> 0.985f + Random.nextFloat() * 0.03f
+            else -> 1f
         }
+        val voiceGain = when (event) {
+            SoundEvent.UI_TAP -> 0.55f
+            SoundEvent.LAND -> 0.68f
+            SoundEvent.DUCK -> 0.65f
+            SoundEvent.HIT -> 0.95f
+            SoundEvent.NEW_RECORD -> 0.90f
+            else -> 0.85f
+        }
+
+        synchronized(voiceLock) {
+            val slot = voices.firstOrNull { !it.active } ?: voices[nextStealIndex.also {
+                nextStealIndex = (nextStealIndex + 1) % voices.size
+            }]
+            slot.buffer = buffer
+            slot.cursor = 0f
+            slot.pitchRate = pitchRate
+            slot.gain = voiceGain
+            slot.active = true
+        }
+        syncMixerState()
     }
 
     fun vibrateImpact(heavy: Boolean = false) {
@@ -97,9 +131,9 @@ class RetroAudioEngine(private val context: Context) {
                 context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             } ?: return
             if (!vibrator.hasVibrator()) return
-            val duration = if (heavy) 55L else 22L
+            val duration = if (heavy) 52L else 20L
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val amp = if (heavy) 190 else 95
+                val amp = if (heavy) 185 else 90
                 vibrator.vibrate(VibrationEffect.createOneShot(duration, amp))
             } else {
                 @Suppress("DEPRECATION")
@@ -111,120 +145,177 @@ class RetroAudioEngine(private val context: Context) {
     }
 
     fun release() {
-        bgmJob?.cancel()
-        bgmJob = null
+        stopMixerThread()
+        clearActiveVoices()
     }
 
-    private fun syncBgmState() {
-        val shouldPlay = !isInSplash && isForeground && bgmEnabled && masterVolume > 0.01f
-        if (shouldPlay && bgmJob?.isActive != true) {
-            bgmJob = scope.launch {
-                val notes = floatArrayOf(
-                    261.63f, 329.63f, 392.00f, 329.63f,
-                    293.66f, 349.23f, 440.00f, 349.23f,
-                    261.63f, 329.63f, 392.00f, 523.25f,
-                    392.00f, 329.63f, 293.66f, 246.94f
-                )
-                var idx = 0
-                while (isActive) {
-                    if (!isInSplash && isForeground && bgmEnabled && masterVolume > 0.01f) {
-                        val pcm = synthesizeSquareNote(notes[idx % notes.size], 160, 0.12f)
-                        playPcmShort(pcm, masterVolume * 0.45f)
-                        idx++
-                        delay(70L)
-                    } else {
-                        delay(200L)
-                    }
-                }
+    private fun clearActiveVoices() {
+        synchronized(voiceLock) {
+            for (v in voices) {
+                v.active = false
+                v.cursor = 0f
             }
-        } else if (!shouldPlay) {
-            bgmJob?.cancel()
-            bgmJob = null
         }
     }
 
-    private fun playPcmShort(samples: ShortArray, gain: Float) {
-        try {
-            val scaled = if (gain >= 0.99f) samples else ShortArray(samples.size) { i ->
-                (samples[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+    @Synchronized
+    private fun syncMixerState() {
+        val shouldRun = !isInSplash && isForeground && (bgmEnabled || sfxEnabled) && masterVolume > 0.01f
+        if (shouldRun) {
+            if (!running.get()) {
+                startMixerThread()
             }
-            val byteSize = scaled.size * 2
-            val track = AudioTrack.Builder()
+        } else {
+            stopMixerThread()
+        }
+    }
+
+    private fun startMixerThread() {
+        // Warm SFX bank before entering real-time audio loop
+        sfxBank
+        running.set(true)
+        val thread = Thread({
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+            } catch (_: Throwable) {
+            }
+            runMixerLoop()
+        }, "NexoDinoAudioMixer")
+        thread.isDaemon = true
+        mixerThread = thread
+        thread.start()
+    }
+
+    private fun stopMixerThread() {
+        running.set(false)
+        val thread = mixerThread
+        mixerThread = null
+        if (thread != null && thread !== Thread.currentThread()) {
+            try {
+                thread.join(120L)
+            } catch (_: InterruptedException) {
+            }
+        }
+    }
+
+    private fun runMixerLoop() {
+        var track: AudioTrack? = null
+        try {
+            val sr = AudioSynthesizer.SAMPLE_RATE
+            val chunkFrames = 1024
+            val minBufBytes = AudioTrack.getMinBufferSize(
+                sr,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            if (minBufBytes <= 0) return
+
+            val bufBytes = maxOf(minBufBytes, chunkFrames * 2 * 2)
+            val builder = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_GAME)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                         .build()
                 )
                 .setAudioFormat(
                     AudioFormat.Builder()
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
+                        .setSampleRate(sr)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                         .build()
                 )
-                .setBufferSizeInBytes(byteSize.coerceAtLeast(1024))
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
-            track.write(scaled, 0, scaled.size)
+                .setBufferSizeInBytes(bufBytes)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            }
+
+            track = builder.build()
+            if (track.state != AudioTrack.STATE_INITIALIZED) {
+                track.release()
+                return
+            }
+
+            bgmSequencer.reset()
+            val floatMix = FloatArray(chunkFrames)
+            val pcmOut = ShortArray(chunkFrames)
             track.play()
-            Thread.sleep((samples.size * 1000L / sampleRate) + 15L)
-            track.stop()
-            track.release()
+
+            while (running.get()) {
+                floatMix.fill(0f)
+
+                val vol = masterVolume
+                if (bgmEnabled && !isInSplash && isForeground && vol > 0.01f) {
+                    bgmSequencer.renderMix(
+                        outBuffer = floatMix,
+                        count = chunkFrames,
+                        gain = 0.58f,
+                        activeGameplay = isGameplayActive,
+                        paused = isGameplayPaused
+                    )
+                }
+
+                if (sfxEnabled && !isInSplash && isForeground && vol > 0.01f) {
+                    mixVoicesInto(floatMix, chunkFrames)
+                }
+
+                // Soft-clip master bus & write blocking DMA frames
+                for (i in 0 until chunkFrames) {
+                    val sample = tanh((floatMix[i] * vol).toDouble()).toFloat()
+                    pcmOut[i] = (sample * Short.MAX_VALUE).toInt()
+                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        .toShort()
+                }
+
+                val written = track.write(pcmOut, 0, chunkFrames)
+                if (written < 0) break
+            }
         } catch (_: Throwable) {
-            // Safe ignore in test / headless audio environments
+            // Safe ignore in headless JVM / test environments without Android audio hardware
+        } finally {
+            try {
+                track?.pause()
+                track?.flush()
+                track?.stop()
+            } catch (_: Throwable) {
+            }
+            try {
+                track?.release()
+            } catch (_: Throwable) {
+            }
         }
     }
 
-    private fun synthesizeSweep(startHz: Float, endHz: Float, durationMs: Int, amp: Float): ShortArray {
-        val count = (sampleRate * durationMs) / 1000
-        val out = ShortArray(count)
-        var phase = 0.0
-        for (i in 0 until count) {
-            val t = i.toFloat() / count.coerceAtLeast(1)
-            val freq = startHz + (endHz - startHz) * t
-            phase += 2.0 * PI * freq / sampleRate
-            val env = 1f - t
-            val wave = if (sin(phase) >= 0.0) 1f else -1f
-            out[i] = (wave * env * amp * Short.MAX_VALUE).toInt().toShort()
+    private fun mixVoicesInto(mix: FloatArray, count: Int) {
+        synchronized(voiceLock) {
+            for (v in voices) {
+                if (!v.active) continue
+                val buf = v.buffer
+                val len = buf.size
+                if (len <= 1) {
+                    v.active = false
+                    continue
+                }
+                var cursor = v.cursor
+                val rate = v.pitchRate
+                val gain = v.gain
+                for (i in 0 until count) {
+                    val idx0 = cursor.toInt()
+                    if (idx0 >= len - 1) {
+                        v.active = false
+                        break
+                    }
+                    val frac = cursor - idx0
+                    val s0 = buf[idx0].toFloat()
+                    val s1 = buf[idx0 + 1].toFloat()
+                    val interpolated = (s0 + (s1 - s0) * frac) / Short.MAX_VALUE
+                    mix[i] += interpolated * gain
+                    cursor += rate
+                }
+                v.cursor = cursor
+            }
         }
-        return out
-    }
-
-    private fun synthesizeSquareNote(freqHz: Float, durationMs: Int, amp: Float): ShortArray {
-        val count = (sampleRate * durationMs) / 1000
-        val out = ShortArray(count)
-        var phase = 0.0
-        for (i in 0 until count) {
-            val t = i.toFloat() / count.coerceAtLeast(1)
-            phase += 2.0 * PI * freqHz / sampleRate
-            val env = if (t < 0.1f) t / 0.1f else (1f - t).coerceAtLeast(0f)
-            val wave = if (sin(phase) >= 0.0) 1f else -1f
-            out[i] = (wave * env * amp * Short.MAX_VALUE).toInt().toShort()
-        }
-        return out
-    }
-
-    private fun synthesizeArpeggio(freqs: FloatArray, noteMs: Int, amp: Float): ShortArray {
-        val noteSamples = (sampleRate * noteMs) / 1000
-        val out = ShortArray(noteSamples * freqs.size)
-        for (n in freqs.indices) {
-            val chunk = synthesizeSquareNote(freqs[n], noteMs, amp)
-            System.arraycopy(chunk, 0, out, n * noteSamples, noteSamples)
-        }
-        return out
-    }
-
-    private fun synthesizeNoiseClick(durationMs: Int, amp: Float): ShortArray {
-        val count = (sampleRate * durationMs) / 1000
-        val out = ShortArray(count)
-        var seed = 1337
-        for (i in 0 until count) {
-            seed = (seed * 1103515245 + 12345) and 0x7fffffff
-            val n = ((seed and 0xff) / 127.5f) - 1f
-            val env = 1f - (i.toFloat() / count.coerceAtLeast(1))
-            out[i] = (n * env * amp * Short.MAX_VALUE).toInt().toShort()
-        }
-        return out
     }
 }

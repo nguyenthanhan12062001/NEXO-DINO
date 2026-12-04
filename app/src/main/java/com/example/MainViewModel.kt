@@ -118,6 +118,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onSplashFinished() {
         audioEngine.setSplashActive(false)
+        audioEngine.setGameplayState(active = false, paused = false)
         _currentScreen.value = AppScreen.MAIN_MENU
         displayController.setActiveGameplay(false)
         val state = _persistedState.value
@@ -138,6 +139,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!foreground && _currentScreen.value == AppScreen.GAMEPLAY) {
             _isPaused.value = true
             displayController.setActiveGameplay(false)
+            audioEngine.setGameplayState(active = true, paused = true)
         }
     }
 
@@ -172,6 +174,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _gameplayDiscoveryStep.value = null
             _isPaused.value = false
             displayController.setActiveGameplay(true)
+            audioEngine.setGameplayState(active = true, paused = false)
             viewModelScope.launch { repository.markGameplayDiscoverySeen() }
         } else {
             _gameplayDiscoveryStep.value = current + 1
@@ -187,6 +190,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _gameplayDiscoveryStep.value = if (needDiscovery) 0 else null
         _currentScreen.value = AppScreen.GAMEPLAY
         displayController.setActiveGameplay(!needDiscovery)
+        audioEngine.setGameplayState(active = true, paused = needDiscovery)
     }
 
     fun pauseGameplay() {
@@ -194,6 +198,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             audioEngine.playEvent(SoundEvent.UI_TAP)
             _isPaused.value = true
             displayController.setActiveGameplay(false)
+            audioEngine.setGameplayState(active = true, paused = true)
         }
     }
 
@@ -202,6 +207,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _isPaused.value = false
         _showSettingsFromPause.value = false
         displayController.setActiveGameplay(true)
+        audioEngine.setGameplayState(active = true, paused = false)
     }
 
     fun openSettings(fromPause: Boolean = false) {
@@ -209,6 +215,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _showSettingsFromPause.value = fromPause
         _currentScreen.value = AppScreen.SETTINGS
         displayController.setActiveGameplay(false)
+        audioEngine.setGameplayState(active = false, paused = fromPause)
     }
 
     fun closeSettings() {
@@ -216,8 +223,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_showSettingsFromPause.value) {
             _showSettingsFromPause.value = false
             _currentScreen.value = AppScreen.GAMEPLAY
+            audioEngine.setGameplayState(active = true, paused = _isPaused.value)
         } else {
             _currentScreen.value = AppScreen.MAIN_MENU
+            audioEngine.setGameplayState(active = false, paused = false)
         }
     }
 
@@ -225,12 +234,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         audioEngine.playEvent(SoundEvent.UI_TAP)
         _currentScreen.value = AppScreen.SKIN_SELECTOR
         displayController.setActiveGameplay(false)
+        audioEngine.setGameplayState(active = false, paused = false)
     }
 
     fun openLeaderboard() {
         audioEngine.playEvent(SoundEvent.UI_TAP)
         _currentScreen.value = AppScreen.LEADERBOARD
         displayController.setActiveGameplay(false)
+        audioEngine.setGameplayState(active = false, paused = false)
     }
 
     fun navigateToMainMenu() {
@@ -239,6 +250,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _showSettingsFromPause.value = false
         _currentScreen.value = AppScreen.MAIN_MENU
         displayController.setActiveGameplay(false)
+        audioEngine.setGameplayState(active = false, paused = false)
     }
 
     fun setAboutDialogVisible(visible: Boolean) {
@@ -248,13 +260,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onRunGameOver(score: Int, survivalSeconds: Int, obstaclesPassed: Int) {
         displayController.setActiveGameplay(false)
-        audioEngine.playEvent(SoundEvent.GAME_OVER)
+        audioEngine.setGameplayState(active = false, paused = false)
         val skinId = _persistedState.value.settings.selectedSkinId
         val prevBest = _persistedState.value.bestScore
         val isNewRecord = score > prevBest && score > 0
-        if (isNewRecord) {
-            audioEngine.playEvent(SoundEvent.NEW_RECORD)
-        }
+        audioEngine.playEvent(if (isNewRecord) SoundEvent.NEW_RECORD else SoundEvent.GAME_OVER)
         _gameOverSummary.value = GameOverSummary(
             score = score,
             bestScore = maxOf(prevBest, score),
