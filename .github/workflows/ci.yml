@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    uses: ./.github/workflows/validation.yml
+
+  unit_tests:
+    name: Unit & Robolectric Tests
+    needs: validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b1f521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v4.3.1
+
+      - name: Run unit and Robolectric tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Record CI provenance
+        if: always()
+        uses: ./.github/actions/provenance
+        with:
+          workflow_file: "ci.yml"
+          job_status: ${{ job.status }}
+          app_channel: ${{ needs.validation.outputs.channel }}
+          app_version_name: ${{ needs.validation.outputs.version_name }}
+          app_version_code: ${{ needs.validation.outputs.version_code }}
+          output_path: "build/provenance/ci-provenance.json"
+
+      - name: Upload CI provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f42607fa4b # v4.6.2
+        with:
+          name: ci-provenance-${{ github.run_number }}
+          path: build/provenance/ci-provenance.json

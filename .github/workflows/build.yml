@@ -1,0 +1,135 @@
+name: Build Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Build channel (stable or beta)"
+        required: true
+        type: choice
+        options:
+          - stable
+          - beta
+      artifact_type:
+        description: "Artifact format"
+        required: true
+        type: choice
+        options:
+          - apk
+          - aab
+          - both
+  workflow_call:
+    inputs:
+      channel:
+        description: "Build channel (stable or beta)"
+        required: true
+        type: string
+      artifact_type:
+        description: "apk, aab, or both"
+        required: false
+        type: string
+        default: "both"
+    secrets:
+      RELEASE_KEYSTORE_BASE64:
+        required: true
+      RELEASE_STORE_PASSWORD:
+        required: true
+      RELEASE_KEY_PASSWORD:
+        required: true
+      RELEASE_KEY_ALIAS:
+        required: false
+    outputs:
+      version_name:
+        description: "Built versionName"
+        value: ${{ jobs.validation.outputs.version_name }}
+      version_code:
+        description: "Built versionCode"
+        value: ${{ jobs.validation.outputs.version_code }}
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    uses: ./.github/workflows/validation.yml
+    with:
+      channel: ${{ inputs.channel }}
+
+  build_android:
+    name: Build Android (${{ inputs.channel }})
+    needs: validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b1f521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v4.3.1
+
+      - name: Run unit tests before packaging
+        run: ./gradlew :app:testDebugUnitTest -PreleaseChannel=${{ inputs.channel }}
+
+      - name: Decode release keystore from GitHub Secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEY_ALIAS_SECRET: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERROR: RELEASE_KEYSTORE_BASE64 secret is empty."
+            exit 1
+          fi
+          ALIAS="${KEY_ALIAS_SECRET:-upload}"
+          if [ "$ALIAS" != "upload" ]; then
+            echo "ERROR: RELEASE_KEY_ALIAS must be 'upload' to match app/build.gradle.kts signingConfigs.release (got '$ALIAS')."
+            exit 1
+          fi
+          KEYSTORE_OUT="${{ runner.temp }}/my-upload-key.jks"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_OUT"
+          echo "KEYSTORE_PATH=$KEYSTORE_OUT" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        if: inputs.artifact_type == 'apk' || inputs.artifact_type == 'both'
+        env:
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease -PreleaseChannel=${{ inputs.channel }}
+
+      - name: Build AAB
+        if: inputs.artifact_type == 'aab' || inputs.artifact_type == 'both'
+        env:
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:bundleRelease -PreleaseChannel=${{ inputs.channel }}
+
+      - name: Clean up decoded release keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/my-upload-key.jks"
+
+      - name: Record artifact provenance
+        uses: ./.github/actions/provenance
+        with:
+          workflow_file: "build.yml"
+          job_status: ${{ job.status }}
+          app_channel: ${{ inputs.channel }}
+          app_version_name: ${{ needs.validation.outputs.version_name }}
+          app_version_code: ${{ needs.validation.outputs.version_code }}
+          artifact_name: "nexo-dino-${{ inputs.channel }}-${{ needs.validation.outputs.version_name }}"
+          output_path: "build/provenance/artifact-provenance.json"
+
+      - name: Upload build artifacts and provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f42607fa4b # v4.6.2
+        with:
+          name: nexo-dino-${{ inputs.channel }}-${{ needs.validation.outputs.version_name }}
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+            build/provenance/artifact-provenance.json
+          if-no-files-found: warn

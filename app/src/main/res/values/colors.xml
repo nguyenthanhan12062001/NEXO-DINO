@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nexo_indigo_bg">#FF25243D</color>
+    <color name="nexo_icon_bg">#FF272743</color>
+    <color name="nexo_sky_blue">#FF829DEB</color>
+    <color name="nexo_sandy_gold">#FFF4BD68</color>
+    <color name="nexo_coral_red">#FFE66B60</color>
+    <color name="nexo_cream_white">#FFF5F0E5</color>
+</resources>

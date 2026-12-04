@@ -1,0 +1,96 @@
+name: Validation
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_call:
+    inputs:
+      channel:
+        description: "Target release channel"
+        required: false
+        type: string
+        default: ""
+      allow_missing_git:
+        description: "Allow missing git history only in non-CI dry runs"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      channel:
+        description: "Resolved app channel"
+        value: ${{ jobs.validate_version.outputs.channel }}
+      version_name:
+        description: "Resolved app versionName"
+        value: ${{ jobs.validate_version.outputs.version_name }}
+      version_code:
+        description: "Resolved app versionCode"
+        value: ${{ jobs.validate_version.outputs.version_code }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate_workflows:
+    name: Validate GitHub Workflows & Lifecycle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Run workflow validator
+        run: bash scripts/ci/validate-workflows.sh
+
+      - name: Check breaking workflow changes on PR
+        if: github.event_name == 'pull_request'
+        run: |
+          bash scripts/ci/compare-workflow.sh "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}"
+
+  validate_version:
+    name: Validate version.json & Git History
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.meta.outputs.channel }}
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up JDK
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b1f521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v4.3.1
+
+      - name: Run Gradle version validation
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.channel }}" ]; then
+            ARGS="$ARGS -PreleaseChannel=${{ inputs.channel }}"
+          fi
+          if [ "${{ inputs.allow_missing_git }}" = "true" ]; then
+            ARGS="$ARGS -PallowMissingGitHistory=true"
+          fi
+          ./gradlew validateVersionHistory printVersionInfo $ARGS
+
+      - name: Export resolved version metadata
+        id: meta
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          m = json.load(open("version.json"))
+          req = "${{ inputs.channel }}".strip()
+          ch = req if req else m["activeChannel"]
+          b = m[ch]
+          print(f"channel={ch}")
+          print(f"version_name={b['versionName']}")
+          print(f"version_code={b['versionCode']}")
+          PY

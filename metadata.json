@@ -1,0 +1,6 @@
+{
+  "name": "Nexo Dino",
+  "description": "Offline 2D Pixel Art Endless Runner with retro-modern UI, 4-language localization, adaptive high refresh rate FPS optimization, and dual device hardware profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

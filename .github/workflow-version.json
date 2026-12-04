@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "workflowVersion": "1.1.0",
+  "tagPrefix": "workflow-v",
+  "changeClassification": {
+    "patch": "Bug fixes, cache tuning, or non-breaking YAML formatting improvements; does not require new workflow tag unless fixing production incident.",
+    "minor": "Backwards-compatible addition of validation checks, reports, or optional inputs.",
+    "breaking": "Changes to workflow inputs/outputs, trigger contracts, permissions, secrets, release tag conventions, or incompatibility with older app versions."
+  },
+  "trackedPaths": [
+    ".github/workflows/",
+    ".github/actions/",
+    ".github/workflow-version.json",
+    "scripts/ci/"
+  ],
+  "compatibility": {
+    "minVersionJsonSchema": 1,
+    "gradleWrapperTarget": "9.3.1",
+    "jdkVersion": 17,
+    "androidCompileSdk": 36,
+    "androidMinSdk": 24
+  },
+  "workflows": {
+    "ci.yml": "1.0.0",
+    "validation.yml": "1.0.0",
+    "build.yml": "1.1.0",
+    "release.yml": "1.1.0",
+    "_reusable-android-setup.yml": "1.0.0"
+  },
+  "history": [
+    {
+      "workflowVersion": "1.0.0",
+      "changeType": "minor",
+      "date": "2026-12-04",
+      "summary": "Initial modular GitHub Actions lifecycle (Validation, CI, Build with provenance, Stable/Beta Release, independent rollback scripts)"
+    },
+    {
+      "workflowVersion": "1.1.0",
+      "changeType": "minor",
+      "date": "2026-12-04",
+      "summary": "Wire RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_PASSWORD, and RELEASE_KEY_ALIAS ('upload') into build.yml and release.yml with temp keystore cleanup"
+    }
+  ]
+}

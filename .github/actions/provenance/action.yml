@@ -1,0 +1,66 @@
+name: "Record Build & Workflow Provenance"
+description: "Records source SHA, workflow file/version, app version/channel, external action refs, and artifact metadata into provenance JSON"
+inputs:
+  workflow_file:
+    description: "Executing workflow filename"
+    required: true
+  job_status:
+    description: "Status of build/validation job"
+    required: true
+  app_channel:
+    description: "Target release channel (stable or beta)"
+    required: true
+  app_version_name:
+    description: "App versionName from version.json"
+    required: true
+  app_version_code:
+    description: "App versionCode from version.json"
+    required: true
+  artifact_name:
+    description: "Produced artifact name"
+    required: false
+    default: "none"
+  output_path:
+    description: "Output JSON file path"
+    required: false
+    default: "build/provenance/artifact-provenance.json"
+runs:
+  using: "composite"
+  steps:
+    - name: Generate provenance manifest
+      shell: bash
+      run: |
+        mkdir -p "$(dirname "${{ inputs.output_path }}")"
+        WF_VERSION=$(python3 -c "import json; print(json.load(open('.github/workflow-version.json'))['workflowVersion'])")
+        ACTIONS_USED=$(grep -h "uses:" .github/workflows/*.yml .github/actions/*/action.yml 2>/dev/null | sed 's/^[[:space:]]*//' | sort -u | python3 -c "import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
+        python3 - <<PY
+        import json, os, datetime
+        data = {
+          "generatedAtUtc": datetime.datetime.utcnow().isoformat() + "Z",
+          "workflow": {
+            "file": "${{ inputs.workflow_file }}",
+            "workflowVersion": "$WF_VERSION",
+            "githubWorkflowRef": os.environ.get("GITHUB_WORKFLOW_REF", ""),
+            "runId": os.environ.get("GITHUB_RUN_ID", ""),
+            "runNumber": os.environ.get("GITHUB_RUN_NUMBER", "")
+          },
+          "source": {
+            "commitSha": os.environ.get("GITHUB_SHA", ""),
+            "ref": os.environ.get("GITHUB_REF", ""),
+            "refName": os.environ.get("GITHUB_REF_NAME", "")
+          },
+          "application": {
+            "channel": "${{ inputs.app_channel }}",
+            "versionName": "${{ inputs.app_version_name }}",
+            "versionCode": int("${{ inputs.app_version_code }}")
+          },
+          "execution": {
+            "jobStatus": "${{ inputs.job_status }}",
+            "artifactName": "${{ inputs.artifact_name }}",
+            "externalActions": $ACTIONS_USED
+          }
+        }
+        with open("${{ inputs.output_path }}", "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        print("Wrote provenance to ${{ inputs.output_path }}")
+        PY

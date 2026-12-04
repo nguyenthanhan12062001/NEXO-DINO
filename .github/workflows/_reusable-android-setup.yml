@@ -1,0 +1,35 @@
+name: Reusable Android Toolchain Setup
+
+on:
+  workflow_call:
+    inputs:
+      fetch_depth:
+        description: "Git fetch depth (0 for full history)"
+        required: false
+        type: number
+        default: 0
+      java_version:
+        description: "JDK version matching project compileOptions"
+        required: false
+        type: string
+        default: "17"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: ${{ inputs.fetch_depth }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b1f521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java_version }}
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v4.3.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
