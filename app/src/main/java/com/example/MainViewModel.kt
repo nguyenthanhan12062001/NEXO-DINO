@@ -8,7 +8,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.audio.RetroAudioEngine
 import com.example.audio.SoundEvent
 import com.example.data.AppLanguage
+import com.example.data.AppearanceTheme
 import com.example.data.BackgroundTheme
+import com.example.data.CustomThemeColors
 import com.example.data.FpsPreference
 import com.example.data.GameSettings
 import com.example.data.LocalizedStrings
@@ -283,6 +285,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectSkin(skinId: String) {
         audioEngine.playEvent(SoundEvent.SKIN_SELECT)
         updateSettings { it.copy(selectedSkinId = skinId) }
+    }
+
+    fun setAppearanceTheme(theme: AppearanceTheme) {
+        audioEngine.playEvent(SoundEvent.UI_TAP)
+        updateSettings { it.copy(appearanceTheme = theme) }
+    }
+
+    fun setCustomThemeColors(colors: CustomThemeColors) {
+        audioEngine.playEvent(SoundEvent.UI_TAP)
+        updateSettings { it.copy(appearanceTheme = AppearanceTheme.CUSTOM, customThemeColors = colors) }
     }
 
     fun setBackgroundTheme(theme: BackgroundTheme) {

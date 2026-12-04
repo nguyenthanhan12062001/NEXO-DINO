@@ -45,7 +45,7 @@ import com.example.data.LeaderboardEntry
 import com.example.data.LocalizedStrings
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 import com.example.ui.theme.PixelDisplayFontFamily
 import java.text.DateFormat
 import java.util.Date
@@ -59,12 +59,13 @@ fun LeaderboardScreen(
 ) {
     BackHandler { onBack() }
 
+    val palette = LocalNexoPalette.current
     val dateFormatter = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoBg)
+            .background(palette.bg)
             .testTag("leaderboard_screen")
     ) {
         Column(
@@ -78,13 +79,13 @@ fun LeaderboardScreen(
                 Icon(
                     imageVector = Icons.Filled.EmojiEvents,
                     contentDescription = null,
-                    tint = NexoColors.SandyGold,
+                    tint = palette.primary,
                     modifier = Modifier.size(26.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = strings.leaderboardTitle,
-                    color = NexoColors.SandyGold,
+                    color = palette.primary,
                     style = MaterialTheme.typography.headlineMedium
                 )
             }
@@ -92,7 +93,7 @@ fun LeaderboardScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             PixelPanel(
-                borderColor = NexoColors.SandyGold.copy(alpha = 0.7f),
+                borderColor = palette.primary.copy(alpha = 0.7f),
                 contentPadding = PaddingValues(12.dp),
                 modifier = Modifier
                     .widthIn(max = 640.dp)
@@ -108,25 +109,24 @@ fun LeaderboardScreen(
                         Icon(
                             imageVector = Icons.Filled.EmojiEvents,
                             contentDescription = null,
-                            tint = NexoColors.SandyGold.copy(alpha = 0.45f),
+                            tint = palette.primary.copy(alpha = 0.45f),
                             modifier = Modifier.size(48.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = strings.emptyLeaderboardTitle,
-                            color = NexoColors.CreamWhite,
+                            color = palette.textPrimary,
                             style = MaterialTheme.typography.titleLarge
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = strings.emptyLeaderboardSubtitle,
-                            color = NexoColors.CreamMuted,
+                            color = palette.textMuted,
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 } else {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        // Table Header
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -135,25 +135,25 @@ fun LeaderboardScreen(
                         ) {
                             Text(
                                 text = strings.rankHeader,
-                                color = NexoColors.SandyGold,
+                                color = palette.primary,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.width(72.dp)
                             )
                             Text(
                                 text = strings.playerHeader,
-                                color = NexoColors.SandyGold,
+                                color = palette.primary,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = strings.dateHeader,
-                                color = NexoColors.SandyGold,
+                                color = palette.primary,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = strings.scoreHeader,
-                                color = NexoColors.SandyGold,
+                                color = palette.primary,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -167,11 +167,20 @@ fun LeaderboardScreen(
                             itemsIndexed(entries.take(10)) { index, entry ->
                                 val rank = index + 1
                                 val isBest = entry.score == bestScore && bestScore > 0 && index == 0
-                                val medalColor = when (rank) {
-                                    1 -> Color(0xFFFFD54F)
-                                    2 -> Color(0xFFD8DEE9)
-                                    3 -> Color(0xFFE59866)
-                                    else -> NexoColors.CreamMuted
+                                val medalColor = if (palette.isMonochrome) {
+                                    when (rank) {
+                                        1 -> Color(0xFFFFFFFF)
+                                        2 -> Color(0xFFD0D0D8)
+                                        3 -> Color(0xFFA0A0AA)
+                                        else -> palette.textMuted
+                                    }
+                                } else {
+                                    when (rank) {
+                                        1 -> Color(0xFFFFD54F)
+                                        2 -> Color(0xFFD8DEE9)
+                                        3 -> Color(0xFFE59866)
+                                        else -> palette.textMuted
+                                    }
                                 }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -179,12 +188,12 @@ fun LeaderboardScreen(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(
-                                            if (isBest) NexoColors.SandyGold.copy(alpha = 0.14f)
-                                            else NexoColors.IndigoBg.copy(alpha = 0.8f)
+                                            if (isBest) palette.primary.copy(alpha = 0.14f)
+                                            else palette.bg.copy(alpha = 0.85f)
                                         )
                                         .border(
                                             width = if (isBest) 2.dp else 1.dp,
-                                            color = if (isBest) NexoColors.SandyGold else NexoColors.IndigoBorder.copy(alpha = 0.6f),
+                                            color = if (isBest) palette.primary else palette.border.copy(alpha = 0.6f),
                                             shape = RoundedCornerShape(8.dp)
                                         )
                                         .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -214,7 +223,7 @@ fun LeaderboardScreen(
                                     ) {
                                         Text(
                                             text = strings.playerSelfName,
-                                            color = NexoColors.CreamWhite,
+                                            color = palette.textPrimary,
                                             style = MaterialTheme.typography.titleMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -224,12 +233,12 @@ fun LeaderboardScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(4.dp))
-                                                    .background(NexoColors.SandyGold)
+                                                    .background(palette.primary)
                                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                                             ) {
                                                 Text(
                                                     text = strings.personalBestTag,
-                                                    color = NexoColors.IndigoBg,
+                                                    color = palette.onPrimary,
                                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                                                 )
                                             }
@@ -238,7 +247,7 @@ fun LeaderboardScreen(
 
                                     Text(
                                         text = if (entry.timestampMillis > 0L) dateFormatter.format(Date(entry.timestampMillis)) else "-",
-                                        color = NexoColors.CreamMuted,
+                                        color = palette.textMuted,
                                         style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -247,7 +256,7 @@ fun LeaderboardScreen(
                                         text = entry.score.toString().padStart(5, '0'),
                                         fontFamily = PixelDisplayFontFamily,
                                         fontSize = 16.sp,
-                                        color = if (isBest) NexoColors.SandyGoldBright else NexoColors.CreamWhite
+                                        color = if (isBest) palette.primaryBright else palette.textPrimary
                                     )
                                 }
                             }
@@ -262,8 +271,6 @@ fun LeaderboardScreen(
                 text = strings.backButton,
                 onClick = onBack,
                 testTag = "leaderboard_back_button",
-                containerColor = NexoColors.SandyGold,
-                contentColor = NexoColors.IndigoBg,
                 fontSizeSp = 14,
                 modifier = Modifier.width(180.dp)
             )

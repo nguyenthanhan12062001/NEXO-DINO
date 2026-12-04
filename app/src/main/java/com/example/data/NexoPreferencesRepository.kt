@@ -38,6 +38,11 @@ class NexoPreferencesRepository(private val context: Context) {
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
         val SCREEN_SHAKE_ENABLED = booleanPreferencesKey("screen_shake_enabled")
         val SELECTED_SKIN_ID = stringPreferencesKey("selected_skin_id")
+        val APPEARANCE_THEME = stringPreferencesKey("appearance_theme")
+        val CUSTOM_PRIMARY_HEX = stringPreferencesKey("custom_primary_hex")
+        val CUSTOM_BG_HEX = stringPreferencesKey("custom_bg_hex")
+        val CUSTOM_SURFACE_HEX = stringPreferencesKey("custom_surface_hex")
+        val CUSTOM_SKY_HEX = stringPreferencesKey("custom_sky_hex")
         val BACKGROUND_THEME = stringPreferencesKey("background_theme")
         val PIXEL_EFFECT_ENABLED = booleanPreferencesKey("pixel_effect_enabled")
         val FPS_PREFERENCE = stringPreferencesKey("fps_preference")
@@ -81,6 +86,11 @@ class NexoPreferencesRepository(private val context: Context) {
             prefs[Keys.VIBRATION_ENABLED] = updated.vibrationEnabled
             prefs[Keys.SCREEN_SHAKE_ENABLED] = updated.screenShakeEnabled
             prefs[Keys.SELECTED_SKIN_ID] = updated.selectedSkinId
+            prefs[Keys.APPEARANCE_THEME] = updated.appearanceTheme.name
+            prefs[Keys.CUSTOM_PRIMARY_HEX] = updated.customThemeColors.primaryHex.toString(16)
+            prefs[Keys.CUSTOM_BG_HEX] = updated.customThemeColors.backgroundHex.toString(16)
+            prefs[Keys.CUSTOM_SURFACE_HEX] = updated.customThemeColors.surfaceHex.toString(16)
+            prefs[Keys.CUSTOM_SKY_HEX] = updated.customThemeColors.skyHex.toString(16)
             prefs[Keys.BACKGROUND_THEME] = updated.backgroundTheme.name
             prefs[Keys.PIXEL_EFFECT_ENABLED] = updated.pixelEffectEnabled
             prefs[Keys.FPS_PREFERENCE] = updated.fpsPreference.name
@@ -186,6 +196,16 @@ class NexoPreferencesRepository(private val context: Context) {
     }
 
     private fun decodeSettings(prefs: Preferences): GameSettings {
+        val appearance = prefs[Keys.APPEARANCE_THEME]?.let { name ->
+            AppearanceTheme.entries.firstOrNull { it.name == name }
+        } ?: AppearanceTheme.CLASSIC
+        val defaultsCustom = CustomThemeColors()
+        val customColors = CustomThemeColors(
+            primaryHex = prefs[Keys.CUSTOM_PRIMARY_HEX]?.toLongOrNull(16) ?: defaultsCustom.primaryHex,
+            backgroundHex = prefs[Keys.CUSTOM_BG_HEX]?.toLongOrNull(16) ?: defaultsCustom.backgroundHex,
+            surfaceHex = prefs[Keys.CUSTOM_SURFACE_HEX]?.toLongOrNull(16) ?: defaultsCustom.surfaceHex,
+            skyHex = prefs[Keys.CUSTOM_SKY_HEX]?.toLongOrNull(16) ?: defaultsCustom.skyHex
+        )
         val theme = prefs[Keys.BACKGROUND_THEME]?.let { name ->
             BackgroundTheme.entries.firstOrNull { it.name == name }
         } ?: BackgroundTheme.AUTO_CYCLE
@@ -201,6 +221,8 @@ class NexoPreferencesRepository(private val context: Context) {
             vibrationEnabled = prefs[Keys.VIBRATION_ENABLED] ?: true,
             screenShakeEnabled = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true,
             selectedSkinId = prefs[Keys.SELECTED_SKIN_ID] ?: "classic_sand",
+            appearanceTheme = appearance,
+            customThemeColors = customColors,
             backgroundTheme = theme,
             pixelEffectEnabled = prefs[Keys.PIXEL_EFFECT_ENABLED] ?: true,
             fpsPreference = fps

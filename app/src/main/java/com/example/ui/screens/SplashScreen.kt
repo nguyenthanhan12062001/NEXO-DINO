@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -31,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,9 +41,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import android.graphics.BitmapFactory
 import com.example.R
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,6 +52,7 @@ fun AnimatedSplashScreen(
     isAppInitialized: Boolean,
     onFinished: () -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     val context = LocalContext.current
     val logoBitmap = remember {
         BitmapFactory.decodeResource(context.resources, R.drawable.img_nexo_dino_logo)?.asImageBitmap()
@@ -61,7 +64,6 @@ fun AnimatedSplashScreen(
     val exitScale = remember { Animatable(1f) }
     var entryCompleted by remember { mutableStateOf(false) }
 
-    // Stage 1: Smooth Scale + Fade In
     LaunchedEffect(Unit) {
         coroutineScope {
             launch {
@@ -80,10 +82,9 @@ fun AnimatedSplashScreen(
         entryCompleted = true
     }
 
-    // Stage 4: Transition smoothly once both Stage 1 and real initialization are done
     LaunchedEffect(entryCompleted, isAppInitialized) {
         if (entryCompleted && isAppInitialized) {
-            delay(180L) // Brief visual settle so pulse reads naturally without artificial delay
+            delay(180L)
             coroutineScope {
                 launch {
                     exitScale.animateTo(
@@ -102,7 +103,6 @@ fun AnimatedSplashScreen(
         }
     }
 
-    // Stage 2 & 3: Subtle Pulse + Glow + Real-loading pixel indicator
     val infiniteTransition = rememberInfiniteTransition(label = "splash_loop")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 0.99f,
@@ -136,7 +136,7 @@ fun AnimatedSplashScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("splash_screen")
-            .background(NexoColors.IndigoBg)
+            .background(palette.bg)
             .graphicsLayer {
                 alpha = exitAlpha.value
                 scaleX = exitScale.value
@@ -144,13 +144,12 @@ fun AnimatedSplashScreen(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Subtle ambient glow behind the official logo
         Canvas(modifier = Modifier.size(280.dp)) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        NexoColors.SandyGold.copy(alpha = glowAlpha),
-                        NexoColors.CoralRed.copy(alpha = glowAlpha * 0.35f),
+                        palette.primary.copy(alpha = glowAlpha),
+                        palette.secondary.copy(alpha = glowAlpha * 0.35f),
                         Color.Transparent
                     )
                 ),
@@ -163,11 +162,15 @@ fun AnimatedSplashScreen(
             verticalArrangement = Arrangement.Center
         ) {
             if (logoBitmap != null) {
+                val logoFilter = if (palette.isMonochrome) {
+                    remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+                } else null
                 Image(
                     bitmap = logoBitmap,
                     contentDescription = "Nexo Dino",
                     filterQuality = FilterQuality.None,
                     contentScale = ContentScale.Fit,
+                    colorFilter = logoFilter,
                     modifier = Modifier
                         .size(176.dp)
                         .graphicsLayer {
@@ -181,7 +184,6 @@ fun AnimatedSplashScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Minimal pixel loading dots active while initializing
             if (!isAppInitialized || !entryCompleted) {
                 val activeIndex = loadingPhase.toInt() % 3
                 Row(
@@ -192,7 +194,7 @@ fun AnimatedSplashScreen(
                         val isActive = i == activeIndex
                         Canvas(modifier = Modifier.size(if (isActive) 10.dp else 8.dp)) {
                             drawRect(
-                                color = if (isActive) NexoColors.SandyGold else NexoColors.IndigoBorder,
+                                color = if (isActive) palette.primary else palette.border,
                                 topLeft = Offset.Zero,
                                 size = Size(size.width, size.height)
                             )

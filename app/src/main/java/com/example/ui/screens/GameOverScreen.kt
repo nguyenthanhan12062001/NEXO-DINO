@@ -54,12 +54,13 @@ import com.example.GameOverSummary
 import com.example.data.BackgroundTheme
 import com.example.data.DinoSkin
 import com.example.data.LocalizedStrings
+import com.example.game.DinoPose
 import com.example.game.PixelSprites
 import com.example.game.PixelSprites.drawDesertEnvironment
 import com.example.game.PixelSprites.drawDino
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 import com.example.ui.theme.PixelDisplayFontFamily
 
 @Composable
@@ -106,8 +107,9 @@ fun GameOverScreen(
         label = "sparkle"
     )
 
-    val palette = remember(backgroundTheme, summary.score) {
-        PixelSprites.paletteFor(backgroundTheme, summary.score)
+    val appPalette = LocalNexoPalette.current
+    val worldPalette = remember(backgroundTheme, summary.score, appPalette) {
+        PixelSprites.paletteFor(backgroundTheme, summary.score, appPalette)
     }
 
     Box(
@@ -115,11 +117,10 @@ fun GameOverScreen(
             .fillMaxSize()
             .testTag("game_over_screen")
     ) {
-        // Darkened desert background with exhausted sitting T-Rex
         Canvas(modifier = Modifier.fillMaxSize()) {
             val groundY = size.height * 0.78f
             drawDesertEnvironment(
-                palette = palette,
+                palette = worldPalette,
                 groundY = groundY,
                 cloudOffsetRatio = 0.2f,
                 mountainOffsetRatio = 0.1f,
@@ -127,28 +128,23 @@ fun GameOverScreen(
                 dimOverlayAlpha = 0.58f
             )
 
-            // Exhausted dino on left-center ground
-            val dinoPx = (size.height * 0.015f).coerceIn(4f, 8f)
+            // Shocked Chrome-Dino-style Dead T-Rex on left ground
+            val dinoPx = (size.height * 0.0115f).coerceIn(3f, 6.2f)
             drawDino(
-                x = size.width * 0.10f,
+                x = size.width * 0.09f,
                 bottomY = groundY,
                 pixelSize = dinoPx,
                 skin = skin,
-                isDucking = false,
-                isExhausted = true,
-                legStep = 0,
-                isBlinking = false,
-                breathOffsetPx = 0f,
-                tailPhase = 0
+                pose = DinoPose.DEAD,
+                monochrome = appPalette.isMonochrome
             )
 
-            // Pixel sparkles when New Record achieved
             if (summary.isNewRecord) {
                 val offsets = floatArrayOf(0.24f, 0.22f, 0.76f, 0.24f, 0.30f, 0.62f, 0.72f, 0.64f, 0.50f, 0.14f)
                 for (i in offsets.indices step 2) {
                     val alpha = (0.4f + 0.6f * kotlin.math.abs(kotlin.math.sin(sparklePhase + i))).coerceIn(0f, 1f)
                     drawRect(
-                        color = NexoColors.SandyGoldBright.copy(alpha = alpha),
+                        color = appPalette.primaryBright.copy(alpha = alpha),
                         topLeft = Offset(size.width * offsets[i], size.height * offsets[i + 1]),
                         size = Size(7f, 7f)
                     )
@@ -164,27 +160,25 @@ fun GameOverScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 20.dp, vertical = 10.dp)
         ) {
-            // Top GAME OVER header
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = strings.gameOverTitle,
                     fontFamily = PixelDisplayFontFamily,
                     fontSize = 26.sp,
-                    color = NexoColors.IndigoDark,
+                    color = appPalette.dark,
                     modifier = Modifier.offset(x = 3.dp, y = 3.dp)
                 )
                 Text(
                     text = strings.gameOverTitle,
                     fontFamily = PixelDisplayFontFamily,
                     fontSize = 26.sp,
-                    color = NexoColors.CoralRed
+                    color = if (appPalette.isMonochrome) appPalette.primaryBright else appPalette.dangerBorder
                 )
             }
 
-            // Center Result Panel
             PixelPanel(
-                backgroundColor = NexoColors.IndigoBg.copy(alpha = 0.96f),
-                borderColor = NexoColors.SandyGold,
+                backgroundColor = appPalette.bg.copy(alpha = 0.96f),
+                borderColor = appPalette.primary,
                 modifier = Modifier
                     .widthIn(max = 460.dp)
                     .fillMaxWidth(0.74f)
@@ -206,20 +200,20 @@ fun GameOverScreen(
                                     scaleY = pulse
                                 }
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(NexoColors.SandyGold.copy(alpha = 0.18f))
-                                .border(1.5.dp, NexoColors.SandyGold, RoundedCornerShape(6.dp))
+                                .background(appPalette.primary.copy(alpha = 0.18f))
+                                .border(1.5.dp, appPalette.primary, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.EmojiEvents,
                                 contentDescription = strings.newRecordBadge,
-                                tint = NexoColors.SandyGold,
+                                tint = appPalette.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = strings.newRecordBadge,
-                                color = NexoColors.SandyGoldBright,
+                                color = appPalette.primaryBright,
                                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp)
                             )
                         }
@@ -228,14 +222,14 @@ fun GameOverScreen(
 
                     Text(
                         text = strings.currentScoreLabel,
-                        color = NexoColors.CreamMuted,
+                        color = appPalette.textMuted,
                         style = MaterialTheme.typography.labelSmall
                     )
                     Text(
                         text = scoreAnim.value.toInt().toString().padStart(5, '0'),
                         fontFamily = PixelDisplayFontFamily,
                         fontSize = 32.sp,
-                        color = NexoColors.SandyGold,
+                        color = appPalette.primary,
                         modifier = Modifier.testTag("game_over_score")
                     )
 
@@ -246,7 +240,7 @@ fun GameOverScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(NexoColors.IndigoPanel)
+                            .background(appPalette.panel)
                             .padding(horizontal = 8.dp, vertical = 8.dp)
                     ) {
                         StatColumn(
@@ -265,7 +259,6 @@ fun GameOverScreen(
                 }
             }
 
-            // Bottom Action Buttons (immediately responsive)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PixelButton(
                     text = strings.restartGame,
@@ -283,10 +276,10 @@ fun GameOverScreen(
                         icon = Icons.Filled.Home,
                         onClick = onHome,
                         testTag = "game_over_home_button",
-                        containerColor = NexoColors.IndigoPanel,
-                        contentColor = NexoColors.CreamWhite,
-                        borderColor = NexoColors.IndigoBorder,
-                        shadowColor = NexoColors.IndigoDark,
+                        containerColor = appPalette.panel,
+                        contentColor = appPalette.textPrimary,
+                        borderColor = appPalette.border,
+                        shadowColor = appPalette.dark,
                         minHeight = 48.dp,
                         fontSizeSp = 13,
                         modifier = Modifier.width(150.dp)
@@ -296,10 +289,10 @@ fun GameOverScreen(
                         icon = Icons.Filled.EmojiEvents,
                         onClick = onLeaderboard,
                         testTag = "game_over_leaderboard_button",
-                        containerColor = NexoColors.DuckBlue,
-                        contentColor = NexoColors.CreamWhite,
-                        borderColor = NexoColors.SkyBlue,
-                        shadowColor = NexoColors.DuckBlueDark,
+                        containerColor = appPalette.secondary,
+                        contentColor = appPalette.onSecondary,
+                        borderColor = appPalette.secondaryBright,
+                        shadowColor = appPalette.secondaryDark,
                         minHeight = 48.dp,
                         fontSizeSp = 13,
                         modifier = Modifier.width(165.dp)
@@ -312,13 +305,14 @@ fun GameOverScreen(
 
 @Composable
 private fun StatColumn(label: String, value: String) {
+    val palette = LocalNexoPalette.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(horizontal = 4.dp)
     ) {
         Text(
             text = label,
-            color = NexoColors.CreamMuted,
+            color = palette.textMuted,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -329,7 +323,7 @@ private fun StatColumn(label: String, value: String) {
             fontFamily = PixelDisplayFontFamily,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = NexoColors.CreamWhite
+            color = palette.textPrimary
         )
     }
 }

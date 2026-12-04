@@ -32,7 +32,7 @@ import com.example.data.LocalizedStrings
 import com.example.hardware.RuntimeOptimizationState
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 
 @Composable
 fun AboutGameDialog(
@@ -40,16 +40,17 @@ fun AboutGameDialog(
     runtimeOptimization: RuntimeOptimizationState,
     onDismiss: () -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoDark.copy(alpha = 0.78f))
+            .background(palette.dark.copy(alpha = 0.78f))
             .clickable(onClick = onDismiss)
             .testTag("about_dialog"),
         contentAlignment = Alignment.Center
     ) {
         PixelPanel(
-            borderColor = NexoColors.SandyGold,
+            borderColor = palette.primary,
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth(0.74f)
@@ -64,25 +65,25 @@ fun AboutGameDialog(
                     Icon(
                         imageVector = Icons.Filled.Info,
                         contentDescription = null,
-                        tint = NexoColors.CoralRed,
+                        tint = if (palette.isMonochrome) palette.primary else palette.danger,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = strings.aboutTitle,
-                        color = NexoColors.SandyGold,
+                        color = palette.primary,
                         style = MaterialTheme.typography.headlineMedium
                     )
                 }
 
                 Text(
                     text = strings.aboutDescription,
-                    color = NexoColors.CreamWhite,
+                    color = palette.textPrimary,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = strings.aboutControlsHint,
-                    color = NexoColors.CreamMuted,
+                    color = palette.textMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -90,24 +91,24 @@ fun AboutGameDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(NexoColors.IndigoBg)
-                        .border(1.dp, NexoColors.IndigoBorder, RoundedCornerShape(8.dp))
+                        .background(palette.bg)
+                        .border(1.dp, palette.border, RoundedCornerShape(8.dp))
                         .padding(10.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = strings.aboutAuthorLabel,
-                            color = NexoColors.CreamWhite,
+                            color = palette.textPrimary,
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
                             text = "${strings.versionPrefix}${BuildConfig.VERSION_NAME} (${BuildConfig.APP_CHANNEL.uppercase()})",
-                            color = NexoColors.SandyGold,
+                            color = palette.primary,
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
                             text = "${strings.aboutHardwareLabel}: ${runtimeOptimization.profile.tier.label} · ${runtimeOptimization.targetFrameRateHz.toInt()} Hz",
-                            color = NexoColors.CreamMuted,
+                            color = palette.textMuted,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }

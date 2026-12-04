@@ -50,13 +50,14 @@ import androidx.compose.ui.unit.dp
 import com.example.data.LocalizedStrings
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 
 @Composable
 fun OnboardingOverviewModal(
     strings: LocalizedStrings,
     onComplete: () -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     var slideIndex by remember { mutableIntStateOf(0) }
     val slides = listOf(
         Triple(Icons.Filled.Pets, strings.onboardingSlide1Title, strings.onboardingSlide1Body),
@@ -68,7 +69,7 @@ fun OnboardingOverviewModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoDark.copy(alpha = 0.84f))
+            .background(palette.dark.copy(alpha = 0.84f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -78,7 +79,7 @@ fun OnboardingOverviewModal(
         contentAlignment = Alignment.Center
     ) {
         PixelPanel(
-            borderColor = NexoColors.SandyGold,
+            borderColor = palette.primary,
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth(0.75f)
@@ -92,37 +93,36 @@ fun OnboardingOverviewModal(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(NexoColors.SandyGold.copy(alpha = 0.16f))
-                        .border(2.dp, NexoColors.SandyGold, RoundedCornerShape(12.dp)),
+                        .background(palette.primary.copy(alpha = 0.16f))
+                        .border(2.dp, palette.primary, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = NexoColors.SandyGold,
+                        tint = palette.primary,
                         modifier = Modifier.size(30.dp)
                     )
                 }
 
                 Text(
                     text = title,
-                    color = NexoColors.SandyGold,
+                    color = palette.primary,
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
                     text = body,
-                    color = NexoColors.CreamWhite,
+                    color = palette.textPrimary,
                     style = MaterialTheme.typography.bodyLarge
                 )
 
-                // Step indicator dots
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in slides.indices) {
                         Box(
                             modifier = Modifier
                                 .size(width = if (i == slideIndex) 20.dp else 8.dp, height = 8.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(if (i == slideIndex) NexoColors.SandyGold else NexoColors.IndigoBorder)
+                                .background(if (i == slideIndex) palette.primary else palette.border)
                         )
                     }
                 }
@@ -135,10 +135,10 @@ fun OnboardingOverviewModal(
                         text = strings.onboardingSkip,
                         onClick = onComplete,
                         testTag = "onboarding_skip_button",
-                        containerColor = NexoColors.IndigoDark,
-                        contentColor = NexoColors.CreamMuted,
-                        borderColor = NexoColors.IndigoBorder,
-                        shadowColor = NexoColors.IndigoBg,
+                        containerColor = palette.dark,
+                        contentColor = palette.textMuted,
+                        borderColor = palette.border,
+                        shadowColor = palette.bg,
                         fontSizeSp = 13,
                         modifier = Modifier.weight(1f)
                     )
@@ -167,6 +167,7 @@ fun FeatureDiscoveryOverlay(
     onNext: () -> Unit,
     onSkip: (() -> Unit)? = null
 ) {
+    val palette = LocalNexoPalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -177,13 +178,12 @@ fun FeatureDiscoveryOverlay(
             )
             .testTag("feature_discovery_overlay")
     ) {
-        // Spotlight cutout around the live UI target
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         ) {
-            drawRect(color = NexoColors.IndigoDark.copy(alpha = 0.78f))
+            drawRect(color = palette.dark.copy(alpha = 0.78f))
             if (targetBounds != null && targetBounds.width > 0f && targetBounds.height > 0f) {
                 val pad = 10.dp.toPx()
                 val left = (targetBounds.left - pad).coerceAtLeast(0f)
@@ -198,7 +198,7 @@ fun FeatureDiscoveryOverlay(
                     blendMode = BlendMode.Clear
                 )
                 drawRoundRect(
-                    color = NexoColors.SandyGold,
+                    color = palette.primary,
                     topLeft = Offset(left, top),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
@@ -207,7 +207,6 @@ fun FeatureDiscoveryOverlay(
             }
         }
 
-        // Coach mark card positioned away from bottom controls so target remains unobstructed
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -216,7 +215,7 @@ fun FeatureDiscoveryOverlay(
             contentAlignment = Alignment.TopCenter
         ) {
             PixelPanel(
-                borderColor = NexoColors.SandyGold,
+                borderColor = palette.primary,
                 modifier = Modifier
                     .padding(top = 48.dp)
                     .widthIn(max = 420.dp)
@@ -233,19 +232,19 @@ fun FeatureDiscoveryOverlay(
                     ) {
                         Text(
                             text = title,
-                            color = NexoColors.SandyGold,
+                            color = palette.primary,
                             style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = stepLabel,
-                            color = NexoColors.CreamMuted,
+                            color = palette.textMuted,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
                     Text(
                         text = body,
-                        color = NexoColors.CreamWhite,
+                        color = palette.textPrimary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -257,10 +256,10 @@ fun FeatureDiscoveryOverlay(
                             PixelButton(
                                 text = strings.onboardingSkip,
                                 onClick = onSkip,
-                                containerColor = NexoColors.IndigoDark,
-                                contentColor = NexoColors.CreamMuted,
-                                borderColor = NexoColors.IndigoBorder,
-                                shadowColor = NexoColors.IndigoBg,
+                                containerColor = palette.dark,
+                                contentColor = palette.textMuted,
+                                borderColor = palette.border,
+                                shadowColor = palette.bg,
                                 fontSizeSp = 12,
                                 minHeight = 40.dp,
                                 modifier = Modifier.width(104.dp)

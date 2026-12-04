@@ -19,7 +19,7 @@ data class DinoSkin(
                 bodyHex = 0xFFF4BD68,
                 bellyHex = 0xFFF5F0E5,
                 accentHex = 0xFFE66B60,
-                outlineHex = 0xFF19182B
+                outlineHex = 0xFF141418
             ),
             DinoSkin(
                 id = "coral_ember",
@@ -27,7 +27,7 @@ data class DinoSkin(
                 bodyHex = 0xFFE66B60,
                 bellyHex = 0xFFFFD88A,
                 accentHex = 0xFFF5F0E5,
-                outlineHex = 0xFF19182B
+                outlineHex = 0xFF141418
             ),
             DinoSkin(
                 id = "twilight_dino",
@@ -35,7 +35,7 @@ data class DinoSkin(
                 bodyHex = 0xFF829DEB,
                 bellyHex = 0xFFF5F0E5,
                 accentHex = 0xFFF4BD68,
-                outlineHex = 0xFF19182B
+                outlineHex = 0xFF141418
             ),
             DinoSkin(
                 id = "gold_pharaoh",
@@ -43,7 +43,7 @@ data class DinoSkin(
                 bodyHex = 0xFFFFD452,
                 bellyHex = 0xFFFFF3C4,
                 accentHex = 0xFF5D76C9,
-                outlineHex = 0xFF19182B
+                outlineHex = 0xFF141418
             ),
             DinoSkin(
                 id = "cyber_nexo",
@@ -82,6 +82,32 @@ enum class BackgroundTheme {
     }
 }
 
+enum class AppearanceTheme {
+    CLASSIC, // Monochrome: white, black, gray (default)
+    DESERT,
+    OCEAN,
+    FOREST,
+    SUNSET,
+    CUSTOM;
+
+    fun localizedName(strings: LocalizedStrings): String = when (this) {
+        CLASSIC -> strings.appearanceClassic
+        DESERT -> strings.appearanceDesert
+        OCEAN -> strings.appearanceOcean
+        FOREST -> strings.appearanceForest
+        SUNSET -> strings.appearanceSunset
+        CUSTOM -> strings.appearanceCustom
+    }
+}
+
+@Immutable
+data class CustomThemeColors(
+    val primaryHex: Long = 0xFFE8EAEE,
+    val backgroundHex: Long = 0xFF16191F,
+    val surfaceHex: Long = 0xFF232832,
+    val skyHex: Long = 0xFF3E566E
+)
+
 enum class FpsPreference {
     AUTO,
     FPS_60,
@@ -108,6 +134,8 @@ data class GameSettings(
     val vibrationEnabled: Boolean = true,
     val screenShakeEnabled: Boolean = true,
     val selectedSkinId: String = "classic_sand",
+    val appearanceTheme: AppearanceTheme = AppearanceTheme.CLASSIC,
+    val customThemeColors: CustomThemeColors = CustomThemeColors(),
     val backgroundTheme: BackgroundTheme = BackgroundTheme.AUTO_CYCLE,
     val pixelEffectEnabled: Boolean = true,
     val fpsPreference: FpsPreference = FpsPreference.AUTO

@@ -43,18 +43,17 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.DinoSkin
 import com.example.data.LocalizedStrings
+import com.example.game.DinoPose
+import com.example.game.PixelSprites
 import com.example.game.PixelSprites.drawDino
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
-import com.example.ui.theme.NexoColors
-import kotlin.math.sin
+import com.example.ui.theme.LocalNexoPalette
 
 @Composable
 fun SkinSelectorScreen(
@@ -66,6 +65,7 @@ fun SkinSelectorScreen(
 ) {
     BackHandler { onBack() }
 
+    val palette = LocalNexoPalette.current
     val skins = DinoSkin.ALL_SKINS
     var previewIndex by remember(selectedSkinId) {
         mutableIntStateOf(skins.indexOfFirst { it.id == selectedSkinId }.coerceAtLeast(0))
@@ -89,7 +89,7 @@ fun SkinSelectorScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoBg)
+            .background(palette.bg)
             .testTag("skin_selector_screen")
     ) {
         Column(
@@ -108,20 +108,20 @@ fun SkinSelectorScreen(
                         .size(48.dp)
                         .testTag("skin_back_button")
                         .clip(RoundedCornerShape(10.dp))
-                        .background(NexoColors.IndigoPanel)
-                        .border(2.dp, NexoColors.IndigoBorder, RoundedCornerShape(10.dp))
+                        .background(palette.panel)
+                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = strings.backButton,
-                        tint = NexoColors.CreamWhite
+                        tint = palette.textPrimary
                     )
                 }
                 Text(
                     text = strings.characterSelectTitle,
-                    color = NexoColors.SandyGold,
+                    color = palette.primary,
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -138,8 +138,8 @@ fun SkinSelectorScreen(
                         .size(48.dp)
                         .testTag("skin_prev_button")
                         .clip(RoundedCornerShape(10.dp))
-                        .background(NexoColors.IndigoPanel)
-                        .border(2.dp, NexoColors.IndigoBorder, RoundedCornerShape(10.dp))
+                        .background(palette.panel)
+                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
                         .clickable {
                             previewIndex = (previewIndex - 1 + skins.size) % skins.size
                         },
@@ -148,13 +148,13 @@ fun SkinSelectorScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = null,
-                        tint = NexoColors.CreamWhite,
+                        tint = palette.textPrimary,
                         modifier = Modifier.size(30.dp)
                     )
                 }
 
                 PixelPanel(
-                    borderColor = if (isEquipped) NexoColors.SandyGold else NexoColors.IndigoBorder,
+                    borderColor = if (isEquipped) palette.primary else palette.border,
                     modifier = Modifier.weight(1f)
                 ) {
                     Row(
@@ -166,33 +166,37 @@ fun SkinSelectorScreen(
                             modifier = Modifier
                                 .size(116.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(NexoColors.IndigoBg)
-                                .border(2.dp, NexoColors.IndigoBorder, RoundedCornerShape(10.dp)),
+                                .background(palette.bg)
+                                .border(2.dp, palette.border, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val p = (size.minDimension / 20f).coerceAtLeast(3.5f)
-                                val bottomY = size.height * 0.84f
-                                val dinoX = size.width * 0.5f - p * 5.5f
+                                val p = (size.minDimension / 30f).coerceAtLeast(2.6f)
+                                val bottomY = size.height * 0.85f
+                                val dinoX = size.width * 0.5f - p * (PixelSprites.STAND_GRID_WIDTH * 0.5f)
+                                val pose = if (!isUnlocked) {
+                                    DinoPose.IDLE
+                                } else if ((animTime * 6f).toInt() % 2 == 0) {
+                                    DinoPose.RUN_1
+                                } else {
+                                    DinoPose.RUN_2
+                                }
                                 drawDino(
                                     x = dinoX,
                                     bottomY = bottomY,
                                     pixelSize = p,
                                     skin = currentPreview,
-                                    isDucking = false,
-                                    isExhausted = false,
-                                    legStep = if (isUnlocked) ((animTime * 5f).toInt() % 2) + 1 else 0,
+                                    pose = pose,
                                     isBlinking = (animTime % 3.2f) > 3.05f,
-                                    breathOffsetPx = sin(animTime * 3f) * 1.5f,
-                                    tailPhase = (animTime * 2f).toInt(),
-                                    alpha = if (isUnlocked) 1f else 0.4f
+                                    alpha = if (isUnlocked) 1f else 0.4f,
+                                    monochrome = palette.isMonochrome
                                 )
                             }
                             if (!isUnlocked) {
                                 Icon(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = strings.lockedLabel,
-                                    tint = NexoColors.SandyGold,
+                                    tint = palette.primary,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -204,21 +208,16 @@ fun SkinSelectorScreen(
                         ) {
                             Text(
                                 text = DinoSkin.localizedName(currentPreview.id, strings),
-                                color = NexoColors.CreamWhite,
+                                color = palette.textPrimary,
                                 style = MaterialTheme.typography.titleLarge
                             )
+                            val badgeColor = if (isUnlocked) palette.success else palette.danger
+                            val badgeBorder = if (isUnlocked) palette.success else palette.dangerBorder
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        if (isUnlocked) NexoColors.ContinueGreen.copy(alpha = 0.2f)
-                                        else NexoColors.CoralRed.copy(alpha = 0.2f)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isUnlocked) NexoColors.ContinueGreen else NexoColors.CoralRed,
-                                        RoundedCornerShape(6.dp)
-                                    )
+                                    .background(badgeColor.copy(alpha = 0.2f))
+                                    .border(1.dp, badgeBorder, RoundedCornerShape(6.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(
@@ -227,14 +226,14 @@ fun SkinSelectorScreen(
                                         isUnlocked -> strings.unlockedLabel
                                         else -> strings.lockedLabel
                                     },
-                                    color = if (isUnlocked) NexoColors.ContinueGreen else NexoColors.CoralRed,
+                                    color = if (isUnlocked) palette.success else palette.dangerBorder,
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
                             if (!isUnlocked) {
                                 Text(
                                     text = String.format(strings.unlockRequirementTemplate, currentPreview.unlockScore),
-                                    color = NexoColors.CreamMuted,
+                                    color = palette.textMuted,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -257,8 +256,8 @@ fun SkinSelectorScreen(
                         .size(48.dp)
                         .testTag("skin_next_button")
                         .clip(RoundedCornerShape(10.dp))
-                        .background(NexoColors.IndigoPanel)
-                        .border(2.dp, NexoColors.IndigoBorder, RoundedCornerShape(10.dp))
+                        .background(palette.panel)
+                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
                         .clickable {
                             previewIndex = (previewIndex + 1) % skins.size
                         },
@@ -267,7 +266,7 @@ fun SkinSelectorScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = NexoColors.CreamWhite,
+                        tint = palette.textPrimary,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -294,36 +293,32 @@ fun SkinSelectorScreen(
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(NexoColors.IndigoPanel)
+                                .background(palette.panel)
                                 .border(
                                     width = if (activePreview) 2.5.dp else 1.5.dp,
-                                    color = if (activePreview) NexoColors.SandyGold else NexoColors.IndigoBorder,
+                                    color = if (activePreview) palette.primary else palette.border,
                                     shape = RoundedCornerShape(8.dp)
                                 )
                                 .clickable { previewIndex = idx },
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val p = (size.minDimension / 20f).coerceAtLeast(2f)
+                                val p = (size.minDimension / 30f).coerceAtLeast(1.4f)
                                 drawDino(
-                                    x = size.width * 0.5f - p * 5.5f,
-                                    bottomY = size.height * 0.85f,
+                                    x = size.width * 0.5f - p * (PixelSprites.STAND_GRID_WIDTH * 0.5f),
+                                    bottomY = size.height * 0.86f,
                                     pixelSize = p,
                                     skin = skin,
-                                    isDucking = false,
-                                    isExhausted = false,
-                                    legStep = 0,
-                                    isBlinking = false,
-                                    breathOffsetPx = 0f,
-                                    tailPhase = 0,
-                                    alpha = if (unlocked) 1f else 0.35f
+                                    pose = DinoPose.IDLE,
+                                    alpha = if (unlocked) 1f else 0.35f,
+                                    monochrome = palette.isMonochrome
                                 )
                             }
                             if (!unlocked) {
                                 Icon(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = strings.lockedLabel,
-                                    tint = NexoColors.SandyGold,
+                                    tint = palette.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -334,10 +329,10 @@ fun SkinSelectorScreen(
                 PixelButton(
                     text = strings.backButton,
                     onClick = onBack,
-                    containerColor = NexoColors.IndigoPanel,
-                    contentColor = NexoColors.CreamWhite,
-                    borderColor = NexoColors.IndigoBorder,
-                    shadowColor = NexoColors.IndigoDark,
+                    containerColor = palette.panel,
+                    contentColor = palette.textPrimary,
+                    borderColor = palette.border,
+                    shadowColor = palette.dark,
                     fontSizeSp = 13,
                     modifier = Modifier.width(120.dp)
                 )

@@ -26,21 +26,24 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Opacity
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Waves
@@ -63,7 +66,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AppLanguage
+import com.example.data.AppearanceTheme
 import com.example.data.BackgroundTheme
+import com.example.data.CustomThemeColors
 import com.example.data.DinoSkin
 import com.example.data.FpsPreference
 import com.example.data.GameSettings
@@ -73,7 +78,8 @@ import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
 import com.example.ui.components.PixelSlider
 import com.example.ui.components.PixelSwitch
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
+import com.example.ui.theme.NexoThemePalettes
 
 @Composable
 fun SettingsScreen(
@@ -85,6 +91,8 @@ fun SettingsScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onUpdateSettings: ((GameSettings) -> GameSettings) -> Unit,
     onOpenSkinSelector: () -> Unit,
+    onSetAppearanceTheme: (AppearanceTheme) -> Unit,
+    onSetCustomThemeColors: (CustomThemeColors) -> Unit,
     onSetBackgroundTheme: (BackgroundTheme) -> Unit,
     onSetFpsPreference: (FpsPreference) -> Unit,
     onResetSettings: () -> Unit,
@@ -92,14 +100,16 @@ fun SettingsScreen(
 ) {
     BackHandler { onBack() }
 
+    val palette = LocalNexoPalette.current
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showCustomColorDialog by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoBg)
+            .background(palette.bg)
             .testTag("settings_screen")
     ) {
         Column(
@@ -117,15 +127,15 @@ fun SettingsScreen(
                         .size(48.dp)
                         .testTag("settings_back_button")
                         .clip(RoundedCornerShape(10.dp))
-                        .background(NexoColors.IndigoPanel)
-                        .border(2.dp, NexoColors.IndigoBorder, RoundedCornerShape(10.dp))
+                        .background(palette.panel)
+                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = strings.backButton,
-                        tint = NexoColors.CreamWhite
+                        tint = palette.textPrimary
                     )
                 }
 
@@ -136,13 +146,13 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Filled.Settings,
                         contentDescription = null,
-                        tint = NexoColors.SandyGold,
+                        tint = palette.primary,
                         modifier = Modifier.size(26.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = strings.settingsTitle,
-                        color = NexoColors.CreamWhite,
+                        color = palette.textPrimary,
                         style = MaterialTheme.typography.headlineMedium,
                         maxLines = 1
                     )
@@ -151,9 +161,8 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Main centered scrollable settings panel (only internal content scrolls)
             PixelPanel(
-                borderColor = NexoColors.IndigoBorder,
+                borderColor = palette.border,
                 contentPadding = PaddingValues(12.dp),
                 modifier = Modifier
                     .widthIn(max = 680.dp)
@@ -226,7 +235,6 @@ fun SettingsScreen(
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(screenShakeEnabled = v) } }
                             )
 
-                            // Adaptive FPS selector row
                             SettingsChipSelectorRow(
                                 icon = Icons.Filled.Speed,
                                 label = "${strings.fpsMode} (${runtimeOptimization.targetFrameRateHz.toInt()} Hz)",
@@ -236,7 +244,6 @@ fun SettingsScreen(
                                 onSelect = onSetFpsPreference
                             )
 
-                            // Language selector trigger row
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -250,13 +257,13 @@ fun SettingsScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Language,
                                     contentDescription = strings.languageSetting,
-                                    tint = NexoColors.SandyGold,
+                                    tint = palette.primary,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = strings.languageSetting,
-                                    color = NexoColors.CreamWhite,
+                                    color = palette.textPrimary,
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
@@ -265,13 +272,13 @@ fun SettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(NexoColors.IndigoDark)
-                                        .border(1.5.dp, NexoColors.SandyGold, RoundedCornerShape(6.dp))
+                                        .background(palette.dark)
+                                        .border(1.5.dp, palette.primary, RoundedCornerShape(6.dp))
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = "${currentLanguage.nativeName} (${currentLanguage.displayCode})",
-                                        color = NexoColors.SandyGold,
+                                        color = palette.primary,
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
@@ -279,9 +286,50 @@ fun SettingsScreen(
                         }
                     }
 
-                    // GROUP 3: APPEARANCE
+                    // GROUP 3: APPEARANCE (Palette, Custom Colors, Character Skin, Background Theme, FX)
                     item {
                         SettingsGroupCard(title = strings.appearanceGroup) {
+                            SettingsChipSelectorRow(
+                                icon = Icons.Filled.Palette,
+                                label = strings.appearanceThemeLabel,
+                                options = AppearanceTheme.entries,
+                                selectedOption = settings.appearanceTheme,
+                                labelFor = { it.localizedName(strings) },
+                                onSelect = { selected ->
+                                    onSetAppearanceTheme(selected)
+                                    if (selected == AppearanceTheme.CUSTOM) {
+                                        showCustomColorDialog = true
+                                    }
+                                },
+                                chipTestTagPrefix = "appearance_theme_"
+                            )
+
+                            if (settings.appearanceTheme == AppearanceTheme.CUSTOM) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        ColorSwatchDot(Color(settings.customThemeColors.primaryHex))
+                                        ColorSwatchDot(Color(settings.customThemeColors.backgroundHex))
+                                        ColorSwatchDot(Color(settings.customThemeColors.surfaceHex))
+                                        ColorSwatchDot(Color(settings.customThemeColors.skyHex))
+                                    }
+                                    Spacer(modifier = Modifier.weight(1f))
+                                    PixelButton(
+                                        text = strings.customColorsButton,
+                                        icon = Icons.Filled.ColorLens,
+                                        onClick = { showCustomColorDialog = true },
+                                        testTag = "edit_custom_colors_button",
+                                        fontSizeSp = 12,
+                                        minHeight = 42.dp
+                                    )
+                                }
+                            }
+
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -294,13 +342,13 @@ fun SettingsScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Pets,
                                     contentDescription = strings.characterSkin,
-                                    tint = NexoColors.SkyBlue,
+                                    tint = palette.secondary,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = strings.characterSkin,
-                                    color = NexoColors.CreamWhite,
+                                    color = palette.textPrimary,
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
@@ -309,13 +357,13 @@ fun SettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(NexoColors.IndigoDark)
-                                        .border(1.5.dp, NexoColors.SkyBlue, RoundedCornerShape(6.dp))
+                                        .background(palette.dark)
+                                        .border(1.5.dp, palette.secondary, RoundedCornerShape(6.dp))
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = DinoSkin.localizedName(settings.selectedSkinId, strings),
-                                        color = NexoColors.CreamWhite,
+                                        color = palette.textPrimary,
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
@@ -352,10 +400,10 @@ fun SettingsScreen(
                                     icon = Icons.Filled.Restore,
                                     onClick = { showResetConfirm = true },
                                     testTag = "reset_settings_button",
-                                    containerColor = NexoColors.DuckBlue,
-                                    contentColor = NexoColors.CreamWhite,
-                                    borderColor = NexoColors.SkyBlue,
-                                    shadowColor = NexoColors.DuckBlueDark,
+                                    containerColor = palette.secondary,
+                                    contentColor = palette.onSecondary,
+                                    borderColor = palette.secondaryBright,
+                                    shadowColor = palette.secondaryDark,
                                     fontSizeSp = 13,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -364,10 +412,10 @@ fun SettingsScreen(
                                     icon = Icons.Filled.DeleteForever,
                                     onClick = { showClearConfirm = true },
                                     testTag = "clear_records_button",
-                                    containerColor = NexoColors.CoralRed,
-                                    contentColor = NexoColors.CreamWhite,
-                                    borderColor = Color(0xFFFF9A90),
-                                    shadowColor = NexoColors.CoralRedDark,
+                                    containerColor = palette.danger,
+                                    contentColor = palette.onDanger,
+                                    borderColor = palette.dangerBorder,
+                                    shadowColor = palette.dangerDark,
                                     fontSizeSp = 13,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -378,7 +426,6 @@ fun SettingsScreen(
             }
         }
 
-        // Language Picker Modal
         if (showLanguageDialog) {
             LanguagePickerModal(
                 strings = strings,
@@ -391,7 +438,18 @@ fun SettingsScreen(
             )
         }
 
-        // Confirmation Dialogs
+        if (showCustomColorDialog) {
+            CustomPaletteEditorDialog(
+                strings = strings,
+                initialColors = settings.customThemeColors,
+                onApply = { customColors ->
+                    onSetCustomThemeColors(customColors)
+                    showCustomColorDialog = false
+                },
+                onDismiss = { showCustomColorDialog = false }
+            )
+        }
+
         if (showResetConfirm) {
             PixelConfirmDialog(
                 title = strings.confirmResetTitle,
@@ -423,6 +481,203 @@ fun SettingsScreen(
     }
 }
 
+@Composable
+private fun ColorSwatchDot(color: Color) {
+    val palette = LocalNexoPalette.current
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(color)
+            .border(1.5.dp, palette.border, RoundedCornerShape(5.dp))
+    )
+}
+
+@Composable
+private fun CustomPaletteEditorDialog(
+    strings: LocalizedStrings,
+    initialColors: CustomThemeColors,
+    onApply: (CustomThemeColors) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalNexoPalette.current
+    var draft by remember(initialColors) { mutableStateOf(initialColors) }
+    val previewPalette = remember(draft) { NexoThemePalettes.custom(draft) }
+
+    val accentSwatches = remember {
+        listOf(0xFFE8EAEE, 0xFFF4BD68, 0xFF66CAFF, 0xFF7AD689, 0xFFFF8C52, 0xFFE66B60, 0xFFB892FF, 0xFF47E5BC)
+    }
+    val bgSwatches = remember {
+        listOf(0xFF121214, 0xFF16191F, 0xFF0E2034, 0xFF122117, 0xFF281D15, 0xFF23152C, 0xFF1C232B, 0xFF2B2B30)
+    }
+    val panelSwatches = remember {
+        listOf(0xFF1E1E22, 0xFF232832, 0xFF16314E, 0xFF1B3123, 0xFF38291E, 0xFF342041, 0xFF29323D, 0xFF3B3B42)
+    }
+    val skySwatches = remember {
+        listOf(0xFF3A3A42, 0xFF3E566E, 0xFF2D6E9E, 0xFF466B54, 0xFF7B95D6, 0xFF6B4268, 0xFF567D8C, 0xFF6C638A)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.dark.copy(alpha = 0.8f))
+            .clickable(onClick = onDismiss)
+            .testTag("custom_palette_dialog"),
+        contentAlignment = Alignment.Center
+    ) {
+        PixelPanel(
+            borderColor = previewPalette.primary,
+            backgroundColor = previewPalette.panel,
+            shadowColor = previewPalette.dark,
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(0.84f)
+                .clickable(enabled = false) {}
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // Live theme preview header strip
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(previewPalette.bg)
+                        .border(1.5.dp, previewPalette.border, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = strings.customThemeTitle,
+                        color = previewPalette.primary,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(previewPalette.skyDayTop)
+                            .border(1.dp, previewPalette.border, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "NEXO",
+                            color = previewPalette.textPrimary,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+
+                SwatchRow(
+                    label = strings.customAccentLabel,
+                    swatches = accentSwatches,
+                    selectedHex = draft.primaryHex,
+                    textColor = previewPalette.textPrimary,
+                    onSelect = { draft = draft.copy(primaryHex = it) }
+                )
+                SwatchRow(
+                    label = strings.customBgLabel,
+                    swatches = bgSwatches,
+                    selectedHex = draft.backgroundHex,
+                    textColor = previewPalette.textPrimary,
+                    onSelect = { draft = draft.copy(backgroundHex = it) }
+                )
+                SwatchRow(
+                    label = strings.customPanelLabel,
+                    swatches = panelSwatches,
+                    selectedHex = draft.surfaceHex,
+                    textColor = previewPalette.textPrimary,
+                    onSelect = { draft = draft.copy(surfaceHex = it) }
+                )
+                SwatchRow(
+                    label = strings.customSkyLabel,
+                    swatches = skySwatches,
+                    selectedHex = draft.skyHex,
+                    textColor = previewPalette.textPrimary,
+                    onSelect = { draft = draft.copy(skyHex = it) }
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    PixelButton(
+                        text = strings.cancelAction,
+                        onClick = onDismiss,
+                        containerColor = previewPalette.dark,
+                        contentColor = previewPalette.textPrimary,
+                        borderColor = previewPalette.border,
+                        shadowColor = previewPalette.bg,
+                        fontSizeSp = 13,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PixelButton(
+                        text = strings.saveAction,
+                        onClick = { onApply(draft) },
+                        testTag = "custom_palette_apply_button",
+                        containerColor = previewPalette.primary,
+                        contentColor = previewPalette.onPrimary,
+                        borderColor = previewPalette.primaryBright,
+                        shadowColor = previewPalette.primaryDark,
+                        fontSizeSp = 13,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwatchRow(
+    label: String,
+    swatches: List<Long>,
+    selectedHex: Long,
+    textColor: Color,
+    onSelect: (Long) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            color = textColor,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState())
+        ) {
+            swatches.forEach { hex ->
+                val selected = hex == selectedHex
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(hex))
+                        .border(
+                            width = if (selected) 3.dp else 1.5.dp,
+                            color = if (selected) Color.White else Color.Gray.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable { onSelect(hex) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = if (hex > 0xFF888888) Color.Black else Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun buildFpsOptions(maxHz: Float): List<FpsPreference> = buildList {
     add(FpsPreference.AUTO)
     add(FpsPreference.FPS_60)
@@ -436,18 +691,19 @@ private fun SettingsGroupCard(
     title: String,
     content: @Composable () -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(NexoColors.IndigoBg.copy(alpha = 0.72f))
-            .border(1.5.dp, NexoColors.IndigoBorder.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
+            .background(palette.bg.copy(alpha = 0.78f))
+            .border(1.5.dp, palette.border.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
             .padding(10.dp)
     ) {
         Text(
             text = title,
-            color = NexoColors.SandyGoldBright,
+            color = palette.primaryBright,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
             letterSpacing = 1.sp
         )
@@ -463,6 +719,7 @@ private fun SettingsToggleRow(
     testTag: String,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -473,13 +730,13 @@ private fun SettingsToggleRow(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = NexoColors.SandyGold,
+            tint = palette.primary,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = label,
-            color = NexoColors.CreamWhite,
+            color = palette.textPrimary,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
             maxLines = 1,
@@ -502,6 +759,7 @@ private fun SettingsSliderRow(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -512,13 +770,13 @@ private fun SettingsSliderRow(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = NexoColors.SandyGold,
+            tint = palette.primary,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = label,
-            color = NexoColors.CreamWhite,
+            color = palette.textPrimary,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(0.9f),
             maxLines = 1,
@@ -530,7 +788,7 @@ private fun SettingsSliderRow(
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = valueText,
-            color = NexoColors.SandyGold,
+            color = palette.primary,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.width(42.dp)
         )
@@ -544,8 +802,10 @@ private fun <T> SettingsChipSelectorRow(
     options: List<T>,
     selectedOption: T,
     labelFor: (T) -> String,
-    onSelect: (T) -> Unit
+    onSelect: (T) -> Unit,
+    chipTestTagPrefix: String = ""
 ) {
+    val palette = LocalNexoPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -555,13 +815,13 @@ private fun <T> SettingsChipSelectorRow(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = NexoColors.SandyGold,
+                tint = palette.primary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = label,
-                color = NexoColors.CreamWhite,
+                color = palette.textPrimary,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -574,14 +834,18 @@ private fun <T> SettingsChipSelectorRow(
         ) {
             options.forEach { opt ->
                 val active = opt == selectedOption
+                val tagMod = if (chipTestTagPrefix.isNotEmpty()) {
+                    Modifier.testTag("$chipTestTagPrefix${opt.toString().lowercase()}")
+                } else Modifier
                 Box(
                     modifier = Modifier
+                        .then(tagMod)
                         .defaultMinSize(minHeight = 40.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (active) NexoColors.SandyGold else NexoColors.IndigoDark)
+                        .background(if (active) palette.primary else palette.dark)
                         .border(
                             width = 1.5.dp,
-                            color = if (active) NexoColors.SandyGoldBright else NexoColors.IndigoBorder,
+                            color = if (active) palette.primaryBright else palette.border,
                             shape = RoundedCornerShape(8.dp)
                         )
                         .clickable { onSelect(opt) }
@@ -590,7 +854,7 @@ private fun <T> SettingsChipSelectorRow(
                 ) {
                     Text(
                         text = labelFor(opt),
-                        color = if (active) NexoColors.IndigoBg else NexoColors.CreamWhite,
+                        color = if (active) palette.onPrimary else palette.textPrimary,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1
                     )
@@ -607,16 +871,17 @@ fun LanguagePickerModal(
     onSelect: (AppLanguage) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoDark.copy(alpha = 0.78f))
+            .background(palette.dark.copy(alpha = 0.78f))
             .clickable(onClick = onDismiss)
             .testTag("language_picker_modal"),
         contentAlignment = Alignment.Center
     ) {
         PixelPanel(
-            borderColor = NexoColors.SandyGold,
+            borderColor = palette.primary,
             modifier = Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth(0.75f)
@@ -629,13 +894,13 @@ fun LanguagePickerModal(
             ) {
                 Text(
                     text = strings.languagePickerTitle,
-                    color = NexoColors.SandyGold,
+                    color = palette.primary,
                     style = MaterialTheme.typography.headlineMedium,
                     maxLines = 1
                 )
                 Text(
                     text = strings.languageAutoHint,
-                    color = NexoColors.CreamMuted,
+                    color = palette.textMuted,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -650,10 +915,10 @@ fun LanguagePickerModal(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("lang_option_${lang.displayCode}")
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) NexoColors.IndigoBg else NexoColors.IndigoDark.copy(alpha = 0.7f))
+                            .background(if (isSelected) palette.bg else palette.dark.copy(alpha = 0.7f))
                             .border(
                                 width = 2.dp,
-                                color = if (isSelected) NexoColors.SandyGold else NexoColors.IndigoBorder,
+                                color = if (isSelected) palette.primary else palette.border,
                                 shape = RoundedCornerShape(8.dp)
                             )
                             .clickable { onSelect(lang) }
@@ -661,13 +926,13 @@ fun LanguagePickerModal(
                     ) {
                         Text(
                             text = lang.nativeName,
-                            color = if (isSelected) NexoColors.SandyGoldBright else NexoColors.CreamWhite,
+                            color = if (isSelected) palette.primaryBright else palette.textPrimary,
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = lang.displayCode,
-                            color = NexoColors.CreamMuted,
+                            color = palette.textMuted,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                         )
                         if (isSelected) {
@@ -675,7 +940,7 @@ fun LanguagePickerModal(
                             Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
-                                tint = NexoColors.SandyGold,
+                                tint = palette.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -696,15 +961,16 @@ fun PixelConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = LocalNexoPalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NexoColors.IndigoDark.copy(alpha = 0.78f))
+            .background(palette.dark.copy(alpha = 0.78f))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center
     ) {
         PixelPanel(
-            borderColor = if (destructive) NexoColors.CoralRed else NexoColors.SandyGold,
+            borderColor = if (destructive) palette.dangerBorder else palette.primary,
             modifier = Modifier
                 .widthIn(max = 400.dp)
                 .fillMaxWidth(0.7f)
@@ -717,12 +983,12 @@ fun PixelConfirmDialog(
             ) {
                 Text(
                     text = title,
-                    color = if (destructive) NexoColors.CoralRed else NexoColors.SandyGold,
+                    color = if (destructive) palette.dangerBorder else palette.primary,
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
                     text = body,
-                    color = NexoColors.CreamWhite,
+                    color = palette.textPrimary,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
@@ -732,20 +998,20 @@ fun PixelConfirmDialog(
                     PixelButton(
                         text = cancelLabel,
                         onClick = onDismiss,
-                        containerColor = NexoColors.IndigoDark,
-                        contentColor = NexoColors.CreamWhite,
-                        borderColor = NexoColors.IndigoBorder,
-                        shadowColor = NexoColors.IndigoBg,
+                        containerColor = palette.dark,
+                        contentColor = palette.textPrimary,
+                        borderColor = palette.border,
+                        shadowColor = palette.bg,
                         fontSizeSp = 13,
                         modifier = Modifier.weight(1f)
                     )
                     PixelButton(
                         text = confirmLabel,
                         onClick = onConfirm,
-                        containerColor = if (destructive) NexoColors.CoralRed else NexoColors.SandyGold,
-                        contentColor = if (destructive) NexoColors.CreamWhite else NexoColors.IndigoBg,
-                        borderColor = if (destructive) Color(0xFFFF9A90) else NexoColors.SandyGoldBright,
-                        shadowColor = if (destructive) NexoColors.CoralRedDark else NexoColors.SandyGoldDark,
+                        containerColor = if (destructive) palette.danger else palette.primary,
+                        contentColor = if (destructive) palette.onDanger else palette.onPrimary,
+                        borderColor = if (destructive) palette.dangerBorder else palette.primaryBright,
+                        shadowColor = if (destructive) palette.dangerDark else palette.primaryDark,
                         fontSizeSp = 13,
                         modifier = Modifier.weight(1f)
                     )

@@ -5,13 +5,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -44,9 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -60,6 +59,7 @@ import com.example.audio.SoundEvent
 import com.example.data.DinoSkin
 import com.example.data.GameSettings
 import com.example.data.LocalizedStrings
+import com.example.game.DinoPose
 import com.example.game.GameEngine
 import com.example.game.PixelSprites
 import com.example.game.PixelSprites.drawDesertEnvironment
@@ -70,8 +70,9 @@ import com.example.hardware.AdaptiveDisplayController
 import com.example.hardware.RuntimeOptimizationState
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 import com.example.ui.theme.PixelDisplayFontFamily
+import kotlinx.coroutines.delay
 import kotlin.math.sin
 
 data class GameplayDiscoveryTargets(
@@ -112,15 +113,36 @@ fun GameplayScreen(
     var displayLives by remember { mutableIntStateOf(3) }
     var jumpPressed by remember { mutableStateOf(false) }
     var duckPressed by remember { mutableStateOf(false) }
+    var isDeadImpact by remember { mutableStateOf(false) }
     var targets by remember { mutableStateOf(GameplayDiscoveryTargets()) }
 
     LaunchedEffect(targets) {
         onDiscoveryTargetsChanged(targets)
     }
 
-    // Active VSYNC game loop: runs ONLY when not paused and app is foregrounded
-    LaunchedEffect(isPaused, runtimeOptimization.isForeground) {
-        if (isPaused || !runtimeOptimization.isForeground) return@LaunchedEffect
+    LaunchedEffect(isPaused) {
+        if (isPaused) {
+            jumpPressed = false
+            duckPressed = false
+            engine.onJumpReleased()
+            engine.onDuckStateChanged(false)
+        }
+    }
+
+    LaunchedEffect(isDeadImpact) {
+        if (isDeadImpact) {
+            delay(380L)
+            onGameOver(
+                engine.score,
+                engine.survivalSeconds.toInt(),
+                engine.obstaclesPassed
+            )
+        }
+    }
+
+    // Active VSYNC game loop: runs ONLY when not paused, alive, and foregrounded
+    LaunchedEffect(isPaused, runtimeOptimization.isForeground, isDeadImpact) {
+        if (isPaused || !runtimeOptimization.isForeground || isDeadImpact) return@LaunchedEffect
         var lastNs = 0L
         while (true) {
             withFrameNanos { frameNs ->
@@ -149,12 +171,8 @@ fun GameplayScreen(
                     displayLives = engine.lives
                     renderTick++
 
-                    if (events.gameOver) {
-                        onGameOver(
-                            engine.score,
-                            engine.survivalSeconds.toInt(),
-                            engine.obstaclesPassed
-                        )
+                    if (events.gameOver && !isDeadImpact) {
+                        isDeadImpact = true
                     }
                 }
                 lastNs = frameNs
@@ -162,7 +180,8 @@ fun GameplayScreen(
         }
     }
 
-    val palette = PixelSprites.paletteFor(settings.backgroundTheme, displayScore)
+    val appPalette = LocalNexoPalette.current
+    val worldPalette = PixelSprites.paletteFor(settings.backgroundTheme, displayScore, appPalette)
 
     Box(
         modifier = Modifier
@@ -180,7 +199,6 @@ fun GameplayScreen(
             modifier = Modifier.size(1.dp)
         )
 
-        // Full-bleed 75-80% playfield Canvas
         val shakePx = if (settings.screenShakeEnabled && engine.traumaShake > 0f) {
             val mag = engine.traumaShake * engine.traumaShake * 14f
             Offset(
@@ -191,110 +209,138 @@ fun GameplayScreen(
             Offset.Zero
         }
 
-        Canvas(
+        // Full-screen tap-to-jump playfield layer (sits beneath Pause and Duck controls so no input conflict occurs)
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    translationX = shakePx.x
-                    translationY = shakePx.y
+                .testTag("gameplay_touch_area")
+                .pointerInput(isPaused, isDeadImpact) {
+                    if (isPaused || isDeadImpact) return@pointerInput
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val anyDown = event.changes.any { it.pressed && !it.isConsumed }
+                            if (anyDown && !jumpPressed) {
+                                jumpPressed = true
+                                engine.onJumpPressed()
+                            } else if (!anyDown && jumpPressed) {
+                                jumpPressed = false
+                                engine.onJumpReleased()
+                            }
+                        }
+                    }
                 }
         ) {
-            // Read tick so Compose redraws Canvas strictly in sync with simulation frame
-            val tick = renderTick
-            val groundY = size.height * 0.77f
-            val scaleX = size.width / GameEngine.WORLD_WIDTH
-            val scaleY = (groundY / 320f).coerceIn(0.6f, 2.2f)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = shakePx.x
+                        translationY = shakePx.y
+                    }
+            ) {
+                val tick = renderTick
+                val groundY = size.height * 0.77f
+                val scaleX = size.width / GameEngine.WORLD_WIDTH
+                val scaleY = (groundY / 320f).coerceIn(0.6f, 2.2f)
 
-            drawDesertEnvironment(
-                palette = palette,
-                groundY = groundY,
-                cloudOffsetRatio = (engine.cloudScrollOffset / GameEngine.WORLD_WIDTH),
-                mountainOffsetRatio = (engine.mountainScrollOffset / GameEngine.WORLD_WIDTH),
-                groundOffsetRatio = (engine.groundScrollOffset / GameEngine.WORLD_WIDTH)
-            )
+                drawDesertEnvironment(
+                    palette = worldPalette,
+                    groundY = groundY,
+                    cloudOffsetRatio = (engine.cloudScrollOffset / GameEngine.WORLD_WIDTH),
+                    mountainOffsetRatio = (engine.mountainScrollOffset / GameEngine.WORLD_WIDTH),
+                    groundOffsetRatio = (engine.groundScrollOffset / GameEngine.WORLD_WIDTH)
+                )
 
-            // Speed lines when running fast
-            if (settings.pixelEffectEnabled) {
-                for (line in engine.speedLines) {
-                    if (!line.active) continue
-                    val lx = line.x * scaleX
-                    val ly = groundY - line.y * scaleY
-                    drawRect(
-                        color = NexoColors.CreamWhite.copy(alpha = 0.25f),
-                        topLeft = Offset(lx, ly),
-                        size = Size(line.length * scaleX, 3f)
+                if (settings.pixelEffectEnabled) {
+                    for (line in engine.speedLines) {
+                        if (!line.active) continue
+                        val lx = line.x * scaleX
+                        val ly = groundY - line.y * scaleY
+                        drawRect(
+                            color = appPalette.particleColor.copy(alpha = 0.25f),
+                            topLeft = Offset(lx, ly),
+                            size = Size(line.length * scaleX, 3f)
+                        )
+                    }
+                }
+
+                for (obs in engine.obstacles) {
+                    if (!obs.active) continue
+                    drawObstacle(
+                        kind = obs.kind,
+                        x = obs.x * scaleX,
+                        bottomY = groundY - obs.yOffset * scaleY,
+                        width = obs.width * scaleX,
+                        height = obs.height * scaleY,
+                        wingPhase = obs.wingPhase,
+                        monochrome = appPalette.isMonochrome
                     )
                 }
-            }
 
-            // Obstacles
-            for (obs in engine.obstacles) {
-                if (!obs.active) continue
-                drawObstacle(
-                    kind = obs.kind,
-                    x = obs.x * scaleX,
-                    bottomY = groundY - obs.yOffset * scaleY,
-                    width = obs.width * scaleX,
-                    height = obs.height * scaleY,
-                    wingPhase = obs.wingPhase
+                if (settings.pixelEffectEnabled) {
+                    for (p in engine.dustParticles) {
+                        if (!p.active) continue
+                        val alpha = (p.life / p.maxLife).coerceIn(0f, 1f) * 0.75f
+                        drawRect(
+                            color = appPalette.particleColor.copy(alpha = alpha),
+                            topLeft = Offset(p.x * scaleX, groundY - p.y * scaleY),
+                            size = Size(p.size * scaleX * 0.8f, p.size * scaleX * 0.8f)
+                        )
+                    }
+                }
+
+                val blinkHidden = !engine.isDead && engine.invulnerableTimer > 0f && ((tick / 3) % 2 == 0)
+                val dinoAlpha = if (blinkHidden) 0.35f else 1f
+                val dinoBottom = groundY - engine.dinoY * scaleY
+                val dinoPx = ((GameEngine.DINO_STAND_HEIGHT * scaleY) / PixelSprites.STAND_GRID_HEIGHT).coerceAtLeast(2.4f)
+                val pose = if (isDeadImpact || engine.isDead) DinoPose.DEAD else engine.currentDinoPose
+                drawDino(
+                    x = engine.dinoX * scaleX,
+                    bottomY = dinoBottom,
+                    pixelSize = dinoPx,
+                    skin = skin,
+                    pose = pose,
+                    alpha = dinoAlpha,
+                    monochrome = appPalette.isMonochrome
                 )
-            }
 
-            // Dust particles
-            if (settings.pixelEffectEnabled) {
-                for (p in engine.dustParticles) {
-                    if (!p.active) continue
-                    val alpha = (p.life / p.maxLife).coerceIn(0f, 1f) * 0.75f
-                    drawRect(
-                        color = NexoColors.CreamWhite.copy(alpha = alpha),
-                        topLeft = Offset(p.x * scaleX, groundY - p.y * scaleY),
-                        size = Size(p.size * scaleX * 0.8f, p.size * scaleX * 0.8f)
+                val heartSize = (size.height * 0.062f).coerceIn(22f, 34f)
+                val startX = 24.dp.toPx()
+                val heartY = 16.dp.toPx()
+                for (h in 0 until 3) {
+                    drawPixelHeart(
+                        x = startX + h * (heartSize + 10f),
+                        y = heartY,
+                        sizePx = heartSize,
+                        filled = h < displayLives,
+                        filledColor = appPalette.heartFilled,
+                        emptyColor = appPalette.heartEmpty,
+                        outlineColor = appPalette.dark
                     )
                 }
-            }
-
-            // T-Rex Character (blink alpha during invulnerability frames)
-            val blinkHidden = engine.invulnerableTimer > 0f && ((tick / 3) % 2 == 0)
-            val dinoAlpha = if (blinkHidden) 0.35f else 1f
-            val dinoBottom = groundY - engine.dinoY * scaleY
-            val dinoPx = ((GameEngine.DINO_STAND_HEIGHT * scaleY) / 16f).coerceAtLeast(3.5f)
-            val squashStretchY = if (engine.squashTimer > 0f) 0.88f else 1f
-            val legStep = if (engine.dinoY > 2f) 0 else ((engine.runAnimTimer * 8f).toInt() % 2) + 1
-            drawDino(
-                x = GameEngine.DINO_X * scaleX,
-                bottomY = dinoBottom,
-                pixelSize = dinoPx * squashStretchY,
-                skin = skin,
-                isDucking = engine.isDucking && engine.dinoY <= 2f,
-                isExhausted = false,
-                legStep = legStep,
-                isBlinking = false,
-                breathOffsetPx = 0f,
-                tailPhase = legStep,
-                alpha = dinoAlpha
-            )
-
-            // Subtle top-left Hearts on Canvas OR crisp HUD row
-            val heartSize = (size.height * 0.062f).coerceIn(22f, 34f)
-            val startX = 24.dp.toPx()
-            val heartY = 16.dp.toPx()
-            for (h in 0 until 3) {
-                drawPixelHeart(
-                    x = startX + h * (heartSize + 10f),
-                    y = heartY,
-                    sizePx = heartSize,
-                    filled = h < displayLives
-                )
             }
         }
 
-        // Top HUD + Bottom Touch Controls respecting safe insets
+        // Top HUD + Small Bottom-Right Duck Button respecting safe insets
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 18.dp, vertical = 10.dp)
         ) {
+            // Spotlight anchor for tap-to-jump playfield discovery
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 24.dp)
+                    .fillMaxWidth(0.48f)
+                    .fillMaxHeight(0.45f)
+                    .onGloballyPositioned { coords ->
+                        targets = targets.copy(jumpBounds = coords.boundsInRoot())
+                    }
+            )
+
             // Top-center Score & Best Score
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -304,93 +350,43 @@ fun GameplayScreen(
                     text = displayScore.toString().padStart(5, '0'),
                     fontFamily = PixelDisplayFontFamily,
                     fontSize = 26.sp,
-                    color = NexoColors.CreamWhite,
+                    color = appPalette.textPrimary,
                     modifier = Modifier.testTag("hud_score")
                 )
                 Text(
                     text = "${strings.bestScoreLabel}: ${maxOf(bestScore, displayScore).toString().padStart(5, '0')}",
-                    color = NexoColors.SandyGold,
+                    color = appPalette.primary,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                 )
             }
 
-            // Top-right Pause Button
+            // Small Top-right Pause Button
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(48.dp)
                     .testTag("pause_button")
                     .clip(CircleShape)
-                    .background(NexoColors.IndigoBg.copy(alpha = 0.58f))
-                    .border(2.dp, NexoColors.CreamWhite.copy(alpha = 0.7f), CircleShape)
-                    .clickable(onClick = onPause),
+                    .background(appPalette.bg.copy(alpha = 0.64f))
+                    .border(2.dp, appPalette.textPrimary.copy(alpha = 0.72f), CircleShape)
+                    .clickable(enabled = !isDeadImpact, onClick = onPause),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Pause,
                     contentDescription = strings.pauseTitle,
-                    tint = NexoColors.CreamWhite,
-                    modifier = Modifier.size(24.dp)
+                    tint = appPalette.textPrimary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
-            // Bottom-left JUMP circular touch control
-            val controlSizeDp = (82f * settings.controlSizeScale).dp
-            val jumpColor = if (jumpPressed) NexoColors.SandyGoldBright else NexoColors.SandyGold
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .size(controlSizeDp)
-                    .testTag("jump_control_button")
-                    .onGloballyPositioned { coords ->
-                        targets = targets.copy(jumpBounds = coords.boundsInRoot())
-                    }
-                    .clip(CircleShape)
-                    .background(jumpColor.copy(alpha = if (jumpPressed) 0.92f else settings.controlOpacity))
-                    .border(
-                        width = if (jumpPressed) 3.dp else 2.dp,
-                        color = NexoColors.CreamWhite.copy(alpha = 0.85f),
-                        shape = CircleShape
-                    )
-                    .pointerInput(isPaused) {
-                        if (isPaused) return@pointerInput
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val anyDown = event.changes.any { it.pressed }
-                                if (anyDown && !jumpPressed) {
-                                    jumpPressed = true
-                                    engine.onJumpPressed()
-                                } else if (!anyDown && jumpPressed) {
-                                    jumpPressed = false
-                                }
-                            }
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowUpward,
-                        contentDescription = strings.jumpLabel,
-                        tint = NexoColors.IndigoBg,
-                        modifier = Modifier.size(28.dp)
-                    )
-                    Text(
-                        text = strings.jumpLabel,
-                        color = NexoColors.IndigoBg,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1
-                    )
-                }
-            }
-
-            // Bottom-right DUCK circular touch control
-            val duckColor = if (duckPressed) NexoColors.SkyBlue else NexoColors.DuckBlue
+            // Small Bottom-Right DUCK button (hold to duck / fast-fall; consumes pointer events cleanly)
+            val duckSizeDp = (60f * settings.controlSizeScale).coerceAtLeast(48f).dp
+            val duckColor = if (duckPressed) appPalette.secondaryBright else appPalette.secondary
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .size(controlSizeDp)
+                    .size(duckSizeDp)
                     .testTag("duck_control_button")
                     .onGloballyPositioned { coords ->
                         targets = targets.copy(duckBounds = coords.boundsInRoot())
@@ -399,14 +395,15 @@ fun GameplayScreen(
                     .background(duckColor.copy(alpha = if (duckPressed) 0.92f else settings.controlOpacity))
                     .border(
                         width = if (duckPressed) 3.dp else 2.dp,
-                        color = NexoColors.CreamWhite.copy(alpha = 0.85f),
+                        color = appPalette.textPrimary.copy(alpha = 0.85f),
                         shape = CircleShape
                     )
-                    .pointerInput(isPaused) {
-                        if (isPaused) return@pointerInput
+                    .pointerInput(isPaused, isDeadImpact) {
+                        if (isPaused || isDeadImpact) return@pointerInput
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
                                 val anyDown = event.changes.any { it.pressed }
                                 if (anyDown != duckPressed) {
                                     duckPressed = anyDown
@@ -422,13 +419,16 @@ fun GameplayScreen(
                     Icon(
                         imageVector = Icons.Filled.ArrowDownward,
                         contentDescription = strings.duckLabel,
-                        tint = NexoColors.CreamWhite,
-                        modifier = Modifier.size(28.dp)
+                        tint = appPalette.onSecondary,
+                        modifier = Modifier.size(22.dp)
                     )
                     Text(
                         text = strings.duckLabel,
-                        color = NexoColors.CreamWhite,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = appPalette.onSecondary,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        ),
                         maxLines = 1
                     )
                 }
@@ -436,16 +436,21 @@ fun GameplayScreen(
         }
 
         // Pause Overlay Dialog
-        if (showPauseOverlay) {
+        if (showPauseOverlay && !isDeadImpact) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(NexoColors.IndigoDark.copy(alpha = 0.72f))
+                    .background(appPalette.dark.copy(alpha = 0.74f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
                     .testTag("pause_overlay"),
                 contentAlignment = Alignment.Center
             ) {
                 PixelPanel(
-                    borderColor = NexoColors.SandyGold,
+                    borderColor = appPalette.primary,
                     modifier = Modifier.width(300.dp)
                 ) {
                     Column(
@@ -455,7 +460,7 @@ fun GameplayScreen(
                     ) {
                         Text(
                             text = strings.pauseTitle,
-                            color = NexoColors.SandyGold,
+                            color = appPalette.primary,
                             style = MaterialTheme.typography.headlineMedium,
                             maxLines = 1
                         )
@@ -465,10 +470,10 @@ fun GameplayScreen(
                             icon = Icons.Filled.PlayArrow,
                             onClick = onResume,
                             testTag = "pause_continue_button",
-                            containerColor = NexoColors.ContinueGreen,
-                            contentColor = NexoColors.CreamWhite,
-                            borderColor = Color(0xFF7BE0A0),
-                            shadowColor = NexoColors.ContinueGreenDark,
+                            containerColor = appPalette.success,
+                            contentColor = appPalette.onSuccess,
+                            borderColor = appPalette.successBorder,
+                            shadowColor = appPalette.successDark,
                             modifier = Modifier.width(240.dp)
                         )
                         PixelButton(
@@ -478,11 +483,14 @@ fun GameplayScreen(
                                 engine.reset()
                                 displayScore = 0
                                 displayLives = 3
+                                isDeadImpact = false
                                 onRestart()
                             },
                             testTag = "pause_restart_button",
-                            containerColor = NexoColors.SandyGold,
-                            contentColor = NexoColors.IndigoBg,
+                            containerColor = appPalette.primary,
+                            contentColor = appPalette.onPrimary,
+                            borderColor = appPalette.primaryBright,
+                            shadowColor = appPalette.primaryDark,
                             modifier = Modifier.width(240.dp)
                         )
                         PixelButton(
@@ -490,10 +498,10 @@ fun GameplayScreen(
                             icon = Icons.Filled.Settings,
                             onClick = onOpenSettingsFromPause,
                             testTag = "pause_settings_button",
-                            containerColor = NexoColors.DuckBlue,
-                            contentColor = NexoColors.CreamWhite,
-                            borderColor = NexoColors.SkyBlue,
-                            shadowColor = NexoColors.DuckBlueDark,
+                            containerColor = appPalette.secondary,
+                            contentColor = appPalette.onSecondary,
+                            borderColor = appPalette.secondaryBright,
+                            shadowColor = appPalette.secondaryDark,
                             modifier = Modifier.width(240.dp)
                         )
                         PixelButton(
@@ -501,10 +509,10 @@ fun GameplayScreen(
                             icon = Icons.Filled.Home,
                             onClick = onExitToMenu,
                             testTag = "pause_main_menu_button",
-                            containerColor = NexoColors.HeartLostGray,
-                            contentColor = NexoColors.CreamWhite,
-                            borderColor = NexoColors.IndigoBorder,
-                            shadowColor = NexoColors.IndigoDark,
+                            containerColor = appPalette.disabledContainer,
+                            contentColor = appPalette.textPrimary,
+                            borderColor = appPalette.border,
+                            shadowColor = appPalette.dark,
                             modifier = Modifier.width(240.dp)
                         )
                     }

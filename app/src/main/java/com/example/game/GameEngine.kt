@@ -8,8 +8,9 @@ enum class ObstacleKind {
     CACTUS_SMALL,
     CACTUS_TALL,
     CACTUS_CLUSTER,
-    PTERO_LOW,   // Jumpable
-    PTERO_MID    // Duckable at head height
+    PTERO_LOW,   // Skims low over ground -> must JUMP
+    PTERO_MID,   // Head height -> DUCK underneath or high-jump over
+    PTERO_HIGH   // Flies high overhead -> run/duck safely, panic-jumping hits it
 }
 
 class ObstacleSlot {
@@ -44,8 +45,12 @@ class SpeedLine {
 }
 
 /**
- * Pure Kotlin endless runner simulation using fixed-capacity object pools (zero per-frame allocations).
- * World space: width = 1000f, ground line at 75% screen height, Dino positioned around x = 175f.
+ * Pure Kotlin Chrome-Dino-style endless runner simulation:
+ * - Smoothstep intro run-in to stable left-third runner placement + bounded subtle speed shift
+ * - Score-and-distance-coupled speed progression with hard cap (`MAX_SPEED`)
+ * - Variable jump height (tap for low hop, hold for full arc), mid-air fast fall, landing squash
+ * - 3 cactus types + 3 pterodactyl altitudes with guaranteed navigable safe spacing
+ * - Fixed-capacity object pools (zero per-frame allocations)
  */
 class GameEngine(
     obstaclePoolCapacity: Int = 16,
@@ -55,16 +60,32 @@ class GameEngine(
 ) {
     companion object {
         const val WORLD_WIDTH = 1000f
-        const val DINO_X = 175f
-        const val DINO_STAND_WIDTH = 52f
-        const val DINO_STAND_HEIGHT = 64f
-        const val DINO_DUCK_WIDTH = 70f
+
+        // Runner X placement: starts near screen center at slow speed, glides left as speed ramps up,
+        // then stabilizes at DINO_LEFT_SETTLE_X once high speed is reached.
+        const val DINO_START_CENTER_X = 430f
+        const val DINO_LEFT_SETTLE_X = 128f
+        const val DINO_X = DINO_LEFT_SETTLE_X
+
+        // Hitbox & sprite dimensions matching 22x24 standing and 28x14 ducking ratios
+        const val DINO_STAND_WIDTH = 56f
+        const val DINO_STAND_HEIGHT = 62f
+        const val DINO_DUCK_WIDTH = 72f
         const val DINO_DUCK_HEIGHT = 36f
-        const val BASE_SPEED = 420f
-        const val MAX_SPEED = 980f
-        const val JUMP_VELOCITY = 760f
-        const val GRAVITY = 2150f
-        const val FAST_FALL_GRAVITY_MULT = 2.4f
+
+        // Chrome Dino pacing & gravity curve
+        const val START_SPEED = 310f
+        const val BASE_SPEED = START_SPEED
+        const val LEFT_SETTLE_SPEED = 620f
+        const val MAX_SPEED = 1040f
+        const val EARLY_ACCEL_SCORE = 220f
+        const val SPEED_PER_SCORE = 0.45f
+        const val JUMP_VELOCITY = 820f
+        const val GRAVITY = 2650f
+        const val MIN_VARIABLE_JUMP_HEIGHT = 34f
+        const val JUMP_CUT_GRAVITY_MULT = 2.25f
+        const val FAST_FALL_GRAVITY_MULT = 3.2f
+        const val LANDING_SQUASH_DURATION = 0.085f
         const val INVULNERABLE_DURATION = 1.35f
         const val JUMP_BUFFER_WINDOW = 0.11f
     }
@@ -83,14 +104,20 @@ class GameEngine(
         private set
     var lives: Int = 3
         private set
-    var speed: Float = BASE_SPEED
+    var isDead: Boolean = false
+        private set
+    var speed: Float = START_SPEED
         private set
 
+    var dinoX: Float = DINO_START_CENTER_X
+        private set
     var dinoY: Float = 0f // height above ground (>= 0)
         private set
     var dinoVy: Float = 0f
         private set
     var isDucking: Boolean = false
+        private set
+    var isJumpHeld: Boolean = false
         private set
     var invulnerableTimer: Float = 0f
         private set
@@ -108,7 +135,7 @@ class GameEngine(
         private set
 
     private var jumpBufferedTimer: Float = 0f
-    private var nextSpawnDistance: Float = 360f
+    private var nextSpawnDistance: Float = 440f
     private var distanceSinceLastSpawn: Float = 0f
     private var dustEmitTimer: Float = 0f
     private var speedLineTimer: Float = 0f
@@ -122,16 +149,28 @@ class GameEngine(
         val gameOver: Boolean = false
     )
 
+    val currentDinoPose: DinoPose
+        get() = when {
+            isDead || lives <= 0 -> DinoPose.DEAD
+            dinoY > 2f -> if (dinoVy >= -45f) DinoPose.JUMP else DinoPose.FALL
+            squashTimer > 0f -> DinoPose.LAND
+            isDucking -> if (((runAnimTimer * 9f).toInt() % 2) == 0) DinoPose.DUCK_1 else DinoPose.DUCK_2
+            else -> if (((runAnimTimer * 8f).toInt() % 2) == 0) DinoPose.RUN_1 else DinoPose.RUN_2
+        }
+
     fun reset() {
         score = 0
         distanceScoreAccum = 0f
         survivalSeconds = 0f
         obstaclesPassed = 0
         lives = 3
-        speed = BASE_SPEED
+        isDead = false
+        speed = START_SPEED
+        dinoX = DINO_START_CENTER_X
         dinoY = 0f
         dinoVy = 0f
         isDucking = false
+        isJumpHeld = false
         invulnerableTimer = 0f
         squashTimer = 0f
         traumaShake = 0f
@@ -140,7 +179,7 @@ class GameEngine(
         mountainScrollOffset = 0f
         cloudScrollOffset = 0f
         jumpBufferedTimer = 0f
-        nextSpawnDistance = 420f
+        nextSpawnDistance = 460f
         distanceSinceLastSpawn = 0f
         dustEmitTimer = 0f
         speedLineTimer = 0f
@@ -151,7 +190,12 @@ class GameEngine(
     }
 
     fun onJumpPressed() {
+        isJumpHeld = true
         jumpBufferedTimer = JUMP_BUFFER_WINDOW
+    }
+
+    fun onJumpReleased() {
+        isJumpHeld = false
     }
 
     fun onDuckStateChanged(ducking: Boolean) {
@@ -165,7 +209,10 @@ class GameEngine(
         pixelEffectsEnabled: Boolean
     ): StepEvents {
         val dt = rawDt.coerceIn(0.001f, 0.05f)
-        if (lives <= 0) return StepEvents(gameOver = true)
+        if (lives <= 0 || isDead) {
+            isDead = true
+            return StepEvents(gameOver = true)
+        }
 
         var jumped = false
         var landed = false
@@ -173,26 +220,39 @@ class GameEngine(
         var milestone: Int? = null
 
         survivalSeconds += dt
-        speed = min(MAX_SPEED, BASE_SPEED + survivalSeconds * 11.5f)
+        // Two-stage smooth speed curve: slow opening pace -> smooth acceleration -> high-speed cruise up to MAX_SPEED
+        val s = distanceScoreAccum
+        speed = if (s <= EARLY_ACCEL_SCORE) {
+            START_SPEED + (s / EARLY_ACCEL_SCORE) * (LEFT_SETTLE_SPEED - START_SPEED)
+        } else {
+            min(MAX_SPEED, LEFT_SETTLE_SPEED + (s - EARLY_ACCEL_SCORE) * SPEED_PER_SCORE)
+        }
 
-        // Score advances smoothly with distance
-        distanceScoreAccum += speed * dt * 0.042f
+        // Smoothly glide Dino from near center (430f) toward left anchor (128f) in sync with acceleration
+        val accelProgress = ((speed - START_SPEED) / (LEFT_SETTLE_SPEED - START_SPEED)).coerceIn(0f, 1f)
+        val smoothT = accelProgress * accelProgress * (3f - 2f * accelProgress)
+        val targetX = DINO_START_CENTER_X + (DINO_LEFT_SETTLE_X - DINO_START_CENTER_X) * smoothT
+        val blend = min(1f, dt * 7f)
+        dinoX = (dinoX + (targetX - dinoX) * blend).coerceIn(DINO_LEFT_SETTLE_X, DINO_START_CENTER_X)
+
+        // Score advances smoothly with distance traveled
+        val dx = speed * dt
+        distanceScoreAccum += dx * 0.042f
         val newScore = distanceScoreAccum.toInt()
         if (newScore > score) {
             score = newScore
-            val milestoneBucket = (score / 200) * 200
-            if (milestoneBucket >= 200 && milestoneBucket > lastMilestoneReached) {
+            val milestoneBucket = (score / 100) * 100
+            if (milestoneBucket >= 100 && milestoneBucket > lastMilestoneReached) {
                 lastMilestoneReached = milestoneBucket
                 milestone = milestoneBucket
             }
         }
 
-        // Scroll offsets (parallax)
-        val dx = speed * dt
+        // Scroll ground & parallax layers right-to-left synced with gameplay speed
         groundScrollOffset = (groundScrollOffset + dx) % 1000f
         mountainScrollOffset = (mountainScrollOffset + dx * 0.16f) % 1000f
         cloudScrollOffset = (cloudScrollOffset + dx * 0.06f) % 1000f
-        runAnimTimer += dt * (speed / BASE_SPEED)
+        runAnimTimer += dt * (speed / 440f)
 
         if (invulnerableTimer > 0f) invulnerableTimer = max(0f, invulnerableTimer - dt)
         if (squashTimer > 0f) squashTimer = max(0f, squashTimer - dt)
@@ -204,20 +264,26 @@ class GameEngine(
             dinoY = 0f
             dinoVy = JUMP_VELOCITY
             jumpBufferedTimer = 0f
+            squashTimer = 0f
             isDucking = false
             jumped = true
             if (pixelEffectsEnabled) spawnDustBurst(maxDustParticles, count = 4)
         }
 
-        // Vertical physics
+        // Vertical physics with variable jump height & mid-air fast fall (never hovers)
         if (dinoY > 0f || dinoVy > 0f) {
-            val gravMult = if (isDucking && dinoVy < 0f) FAST_FALL_GRAVITY_MULT else if (isDucking) 1.7f else 1f
+            val gravMult = when {
+                isDucking && dinoVy <= 0f -> FAST_FALL_GRAVITY_MULT
+                isDucking && dinoVy > 0f -> 2.8f
+                !isJumpHeld && dinoVy > 0f && dinoY >= MIN_VARIABLE_JUMP_HEIGHT -> JUMP_CUT_GRAVITY_MULT
+                else -> 1f
+            }
             dinoVy -= GRAVITY * gravMult * dt
             dinoY += dinoVy * dt
             if (dinoY <= 0f) {
                 dinoY = 0f
                 dinoVy = 0f
-                squashTimer = 0.11f
+                squashTimer = LANDING_SQUASH_DURATION
                 landed = true
                 if (pixelEffectsEnabled) spawnDustBurst(maxDustParticles, count = 4)
             }
@@ -229,7 +295,7 @@ class GameEngine(
             }
         }
 
-        // Update particles
+        // Update dust particles
         for (p in dustParticles) {
             if (!p.active) continue
             p.life -= dt
@@ -242,7 +308,7 @@ class GameEngine(
         }
 
         // Update speed lines when running fast
-        if (pixelEffectsEnabled && speed > BASE_SPEED + 120f) {
+        if (pixelEffectsEnabled && speed > LEFT_SETTLE_SPEED - 40f) {
             speedLineTimer += dt
             if (speedLineTimer >= 0.14f) {
                 speedLineTimer = 0f
@@ -263,22 +329,35 @@ class GameEngine(
             nextSpawnDistance = computeGuaranteedSafeGap(speed)
         }
 
-        // Player hitbox (forgiving inner padding for crisp arcade feel)
-        val dinoW = if (isDucking && dinoY <= 2f) DINO_DUCK_WIDTH else DINO_STAND_WIDTH
-        val dinoH = if (isDucking && dinoY <= 2f) DINO_DUCK_HEIGHT else DINO_STAND_HEIGHT
-        val pLeft = DINO_X + 10f
-        val pRight = DINO_X + dinoW - 10f
-        val pBottom = dinoY + 4f
-        val pTop = dinoY + dinoH - 6f
+        // Player hitbox strictly coupled to current `dinoX` and posture
+        val crouching = isDucking && dinoY <= 2f
+        val dinoW = if (crouching) DINO_DUCK_WIDTH else DINO_STAND_WIDTH
+        val dinoH = if (crouching) DINO_DUCK_HEIGHT else DINO_STAND_HEIGHT
+        val pLeft = dinoX + if (crouching) 8f else 10f
+        val pRight = dinoX + dinoW - if (crouching) 8f else 10f
+        val pBottom = dinoY + 3f
+        val pTop = dinoY + dinoH - if (crouching) 4f else 6f
 
         for (o in obstacles) {
             if (!o.active) continue
-            o.x -= dx
-            if (o.kind == ObstacleKind.PTERO_LOW || o.kind == ObstacleKind.PTERO_MID) {
+            // Pterodactyls fly slightly faster than ground speed at higher scores like Chrome Dino
+            val obsSpeed = if (o.kind == ObstacleKind.PTERO_LOW ||
+                o.kind == ObstacleKind.PTERO_MID ||
+                o.kind == ObstacleKind.PTERO_HIGH
+            ) {
+                dx * 1.04f
+            } else {
+                dx
+            }
+            o.x -= obsSpeed
+            if (o.kind == ObstacleKind.PTERO_LOW ||
+                o.kind == ObstacleKind.PTERO_MID ||
+                o.kind == ObstacleKind.PTERO_HIGH
+            ) {
                 o.wingPhase += dt * 9f
             }
 
-            if (!o.scored && o.x + o.width < DINO_X) {
+            if (!o.scored && o.x + o.width < dinoX) {
                 o.scored = true
                 obstaclesPassed++
             }
@@ -297,7 +376,12 @@ class GameEngine(
                 if (overlaps) {
                     o.hitPlayer = true
                     lives = max(0, lives - 1)
-                    invulnerableTimer = INVULNERABLE_DURATION
+                    if (lives <= 0) {
+                        isDead = true
+                        invulnerableTimer = 0f
+                    } else {
+                        invulnerableTimer = INVULNERABLE_DURATION
+                    }
                     traumaShake = 1.0f
                     hit = true
                 }
@@ -309,32 +393,37 @@ class GameEngine(
             landed = landed,
             hitObstacle = hit,
             milestoneReached = milestone,
-            gameOver = lives <= 0
+            gameOver = isDead || lives <= 0
         )
     }
 
     /**
      * Gameplay Invariant: Always guarantees enough horizontal space to land from a full jump
-     * and react before the next obstacle arrives.
+     * and react before the next obstacle arrives across all speeds up to MAX_SPEED.
      */
     fun computeGuaranteedSafeGap(currentSpeed: Float): Float {
-        val jumpAirTime = (2f * JUMP_VELOCITY) / GRAVITY // ~0.707s
+        val speedNorm = ((currentSpeed - START_SPEED) / (MAX_SPEED - START_SPEED)).coerceIn(0f, 1f)
+        val jumpAirTime = (2f * JUMP_VELOCITY) / GRAVITY
         val minJumpSpan = currentSpeed * jumpAirTime
-        val reactionBuffer = 155f + (currentSpeed * 0.14f)
+        val reactionBuffer = 165f + (currentSpeed * 0.16f)
         val minSafeGap = minJumpSpan + reactionBuffer
-        val randomExtra = random.nextFloat() * 240f
+        // Tighter maximum random extra as pace increases so challenge scales smoothly without unfair clusters
+        val maxRandomExtra = 235f - (speedNorm * 85f)
+        val randomExtra = random.nextFloat() * maxRandomExtra
         return minSafeGap + randomExtra
     }
 
     private fun spawnObstacle() {
         val slot = obstacles.firstOrNull { !it.active } ?: return
-        val allowPtero = score >= 120
+        val allowPtero = score >= 150
+        val allowCluster = score >= 60
         val roll = random.nextFloat()
         val kind = when {
-            allowPtero && roll > 0.78f -> ObstacleKind.PTERO_MID
-            allowPtero && roll > 0.64f -> ObstacleKind.PTERO_LOW
-            roll > 0.42f -> ObstacleKind.CACTUS_CLUSTER
-            roll > 0.22f -> ObstacleKind.CACTUS_TALL
+            allowPtero && roll > 0.88f -> ObstacleKind.PTERO_HIGH
+            allowPtero && roll > 0.74f -> ObstacleKind.PTERO_MID
+            allowPtero && roll > 0.62f -> ObstacleKind.PTERO_LOW
+            allowCluster && roll > 0.36f -> ObstacleKind.CACTUS_CLUSTER
+            roll > 0.18f -> ObstacleKind.CACTUS_TALL
             else -> ObstacleKind.CACTUS_SMALL
         }
         slot.active = true
@@ -354,11 +443,16 @@ class GameEngine(
                 slot.yOffset = 0f; slot.width = 64f; slot.height = 50f
             }
             ObstacleKind.PTERO_LOW -> {
-                slot.yOffset = 18f; slot.width = 56f; slot.height = 36f
+                // Skims just above ground -> must JUMP over
+                slot.yOffset = 12f; slot.width = 56f; slot.height = 34f
             }
             ObstacleKind.PTERO_MID -> {
-                // Passes right through standing dino head (44..80), safely cleared by DUCK (height 36)
-                slot.yOffset = 44f; slot.width = 58f; slot.height = 34f
+                // Passes right across standing head (40..74) -> DUCK clears safely (top 32)
+                slot.yOffset = 40f; slot.width = 56f; slot.height = 34f
+            }
+            ObstacleKind.PTERO_HIGH -> {
+                // Overhead flight (68..100) -> standing & ducking pass cleanly underneath; high jump collides
+                slot.yOffset = 68f; slot.width = 56f; slot.height = 32f
             }
         }
     }
@@ -370,7 +464,7 @@ class GameEngine(
             if (activeCount >= maxActive || spawned >= count) break
             if (!p.active) {
                 p.active = true
-                p.x = DINO_X + 14f + random.nextFloat() * 14f
+                p.x = dinoX + 12f + random.nextFloat() * 14f
                 p.y = 2f + random.nextFloat() * 6f
                 p.vx = -(80f + random.nextFloat() * 120f)
                 p.vy = 20f + random.nextFloat() * 65f

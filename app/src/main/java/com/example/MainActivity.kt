@@ -75,7 +75,11 @@ class MainActivity : ComponentActivity() {
                 viewModel.displayController.applyWindowPreferredModeIfNeeded(this@MainActivity)
             }
 
-            NexoDinoTheme(language = persisted.language) {
+            NexoDinoTheme(
+                language = persisted.language,
+                appearanceTheme = persisted.settings.appearanceTheme,
+                customColors = persisted.settings.customThemeColors
+            ) {
                 NexoDinoAppRoot(
                     currentScreen = currentScreen,
                     persisted = persisted,
@@ -223,6 +227,8 @@ private fun NexoDinoAppRoot(
                         onSelectLanguage = { viewModel.setLanguage(it) },
                         onUpdateSettings = { viewModel.updateSettings(it) },
                         onOpenSkinSelector = { viewModel.openSkinSelector() },
+                        onSetAppearanceTheme = { viewModel.setAppearanceTheme(it) },
+                        onSetCustomThemeColors = { viewModel.setCustomThemeColors(it) },
                         onSetBackgroundTheme = { viewModel.setBackgroundTheme(it) },
                         onSetFpsPreference = { viewModel.setFpsPreference(it) },
                         onResetSettings = { viewModel.resetSettings() },

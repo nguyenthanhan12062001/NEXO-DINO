@@ -1,17 +1,27 @@
 package com.example
 
 import com.example.data.AppLanguage
+import com.example.data.AppearanceTheme
+import com.example.data.BackgroundTheme
+import com.example.data.CustomThemeColors
 import com.example.data.FpsPreference
+import com.example.data.GameSettings
 import com.example.data.StringsCatalog
+import com.example.game.DinoPose
 import com.example.game.GameEngine
+import com.example.game.ObstacleKind
+import com.example.game.PixelSprites
 import com.example.hardware.AdaptiveDisplayController
 import com.example.hardware.DeviceProfileManager
 import com.example.hardware.DeviceProfileTier
 import com.example.hardware.HardwareSignals
+import com.example.ui.theme.NexoThemePalettes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
+import kotlin.math.abs
 
 class NexoDinoUnitTests {
 
@@ -27,7 +37,7 @@ class NexoDinoUnitTests {
     }
 
     @Test
-    fun `all four translations contain non-blank strings`() {
+    fun `all four translations contain non-blank strings including appearance options`() {
         AppLanguage.entries.forEach { lang ->
             val s = StringsCatalog.forLanguage(lang)
             assertTrue(s.startPlay.isNotBlank())
@@ -38,6 +48,42 @@ class NexoDinoUnitTests {
             assertTrue(s.leaderboardTitle.isNotBlank())
             assertTrue(s.onboardingSlide1Title.isNotBlank())
             assertTrue(s.aboutAuthorLabel.contains("Nguyen Thanh An"))
+            AppearanceTheme.entries.forEach { theme ->
+                assertTrue(theme.localizedName(s).isNotBlank())
+            }
+            assertTrue(s.customColorsButton.isNotBlank())
+            assertTrue(s.customThemeTitle.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `default appearance is Monochrome Classic and all 6 themes produce distinct palettes`() {
+        val defaults = GameSettings()
+        assertEquals(AppearanceTheme.CLASSIC, defaults.appearanceTheme)
+
+        val classic = NexoThemePalettes.forAppearance(AppearanceTheme.CLASSIC)
+        assertTrue(classic.isMonochrome)
+        assertTrue(abs(classic.bg.red - classic.bg.blue) < 0.02f)
+        assertTrue(abs(classic.primary.red - classic.primary.blue) < 0.02f)
+
+        val backgrounds = AppearanceTheme.entries.map { theme ->
+            NexoThemePalettes.forAppearance(
+                theme,
+                CustomThemeColors(primaryHex = 0xFFAA55FF, backgroundHex = 0xFF102030)
+            ).bg
+        }.toSet()
+        assertEquals(AppearanceTheme.entries.size, backgrounds.size)
+    }
+
+    @Test
+    fun `all chrome dino T-Rex sprite grids have uniform dimensions and spans`() {
+        assertEquals(10, PixelSprites.allPoseSprites.size)
+        PixelSprites.allPoseSprites.forEach { sprite ->
+            assertEquals(sprite.height, sprite.rawRows.size)
+            assertTrue(sprite.spans.isNotEmpty())
+            sprite.rawRows.forEach { row ->
+                assertEquals(sprite.width, row.length)
+            }
         }
     }
 
@@ -118,15 +164,187 @@ class NexoDinoUnitTests {
     }
 
     @Test
-    fun `game engine enforces jump safe gap invariant and jump-land cycle`() {
+    fun `game engine enforces jump safe gap invariant across speeds and jump-fall-land poses`() {
         val engine = GameEngine()
-        val gap = engine.computeGuaranteedSafeGap(GameEngine.BASE_SPEED)
-        val minAirSpan = GameEngine.BASE_SPEED * ((2f * GameEngine.JUMP_VELOCITY) / GameEngine.GRAVITY)
-        assertTrue(gap > minAirSpan)
+        listOf(GameEngine.BASE_SPEED, 720f, GameEngine.MAX_SPEED).forEach { spd ->
+            val gap = engine.computeGuaranteedSafeGap(spd)
+            val minAirSpan = spd * ((2f * GameEngine.JUMP_VELOCITY) / GameEngine.GRAVITY)
+            assertTrue("Safe gap at speed $spd must exceed air span", gap > minAirSpan)
+        }
 
+        // Jump -> Jump pose -> Fall pose -> Land pose
         engine.onJumpPressed()
         val startEvents = engine.step(0.016f, 14, 6, true)
         assertTrue(startEvents.jumped)
         assertTrue(engine.dinoY > 0f)
+        assertEquals(DinoPose.JUMP, engine.currentDinoPose)
+
+        var sawFall = false
+        var sawLand = false
+        repeat(60) {
+            val ev = engine.step(0.016f, 14, 6, true)
+            if (engine.currentDinoPose == DinoPose.FALL) sawFall = true
+            if (ev.landed && engine.currentDinoPose == DinoPose.LAND) sawLand = true
+        }
+        assertTrue(sawFall)
+        assertTrue(sawLand)
+    }
+
+    @Test
+    fun `variable jump height and fast fall behave cleanly and ducking switches pose`() {
+        val shortTapEngine = GameEngine()
+        shortTapEngine.onJumpPressed()
+        shortTapEngine.step(0.016f, 8, 4, false)
+        shortTapEngine.onJumpReleased()
+        var shortPeak = 0f
+        repeat(50) {
+            shortTapEngine.step(0.016f, 8, 4, false)
+            if (shortTapEngine.dinoY > shortPeak) shortPeak = shortTapEngine.dinoY
+        }
+
+        val fullHoldEngine = GameEngine()
+        fullHoldEngine.onJumpPressed()
+        var fullPeak = 0f
+        repeat(50) {
+            fullHoldEngine.step(0.016f, 8, 4, false)
+            if (fullHoldEngine.dinoY > fullPeak) fullPeak = fullHoldEngine.dinoY
+        }
+
+        assertTrue("Full hold peak ($fullPeak) should exceed short tap peak ($shortPeak)", fullPeak > shortPeak + 20f)
+
+        // Ducking pose on ground
+        fullHoldEngine.onJumpReleased()
+        repeat(30) { fullHoldEngine.step(0.016f, 8, 4, false) }
+        fullHoldEngine.onDuckStateChanged(true)
+        fullHoldEngine.step(0.016f, 8, 4, false)
+        assertTrue(fullHoldEngine.currentDinoPose == DinoPose.DUCK_1 || fullHoldEngine.currentDinoPose == DinoPose.DUCK_2)
+    }
+
+    @Test
+    fun `dino starts near center at slow speed and glides smoothly to left anchor as speed increases`() {
+        val engine = GameEngine()
+        assertEquals(GameEngine.DINO_START_CENTER_X, engine.dinoX, 0.01f)
+        assertEquals(GameEngine.START_SPEED, engine.speed, 0.01f)
+
+        var prevX = engine.dinoX
+        var sawMidTransition = false
+        // Disable active obstacle damage by jumping periodically or clearing active slots so we observe pure acceleration
+        repeat(800) {
+            for (o in engine.obstacles) o.active = false
+            engine.step(0.03f, 8, 4, false)
+            assertTrue(
+                "dinoX (${engine.dinoX}) must stay smoothly between DINO_LEFT_SETTLE_X and DINO_START_CENTER_X",
+                engine.dinoX in (GameEngine.DINO_LEFT_SETTLE_X - 0.01f)..(GameEngine.DINO_START_CENTER_X + 0.01f)
+            )
+            assertTrue(
+                "dinoX should glide monotonically leftward (prev=$prevX, cur=${engine.dinoX})",
+                engine.dinoX <= prevX + 0.05f
+            )
+            if (engine.dinoX < GameEngine.DINO_START_CENTER_X - 20f &&
+                engine.dinoX > GameEngine.DINO_LEFT_SETTLE_X + 20f
+            ) {
+                sawMidTransition = true
+            }
+            prevX = engine.dinoX
+        }
+        assertTrue("Expected smooth intermediate leftward transition", sawMidTransition)
+        assertTrue("High-speed dino should settle at left anchor", engine.dinoX <= GameEngine.DINO_LEFT_SETTLE_X + 2f)
+        assertTrue("Speed should exceed LEFT_SETTLE_SPEED", engine.speed >= GameEngine.LEFT_SETTLE_SPEED)
+    }
+
+    @Test
+    fun `mid-air duck fast fall lands significantly sooner than normal descent`() {
+        val normalEngine = GameEngine()
+        val fastFallEngine = GameEngine()
+
+        normalEngine.onJumpPressed()
+        fastFallEngine.onJumpPressed()
+
+        var normalStepsToLand = 0
+        var fastFallStepsToLand = 0
+
+        for (stepIdx in 1..80) {
+            val evNormal = normalEngine.step(0.016f, 8, 4, false)
+            if (evNormal.landed && normalStepsToLand == 0) normalStepsToLand = stepIdx
+
+            if (stepIdx == 10) fastFallEngine.onDuckStateChanged(true)
+            val evFast = fastFallEngine.step(0.016f, 8, 4, false)
+            if (evFast.landed && fastFallStepsToLand == 0) fastFallStepsToLand = stepIdx
+        }
+
+        assertTrue(normalStepsToLand > 0 && fastFallStepsToLand > 0)
+        assertTrue(
+            "Fast fall ($fastFallStepsToLand steps) must land faster than normal ($normalStepsToLand steps)",
+            fastFallStepsToLand < normalStepsToLand
+        )
+    }
+
+    @Test
+    fun `speed scales smoothly with score and respects MAX_SPEED cap`() {
+        val engine = GameEngine()
+        assertEquals(GameEngine.BASE_SPEED, engine.speed, 0.01f)
+
+        var previousSpeed = engine.speed
+        repeat(1800) {
+            // Advance safely with periodic jumps so speed ramps up
+            if (it % 40 == 0) engine.onJumpPressed() else engine.onJumpReleased()
+            engine.step(0.03f, 8, 4, false)
+            assertTrue("Speed must never go below BASE_SPEED", engine.speed >= GameEngine.BASE_SPEED)
+            assertTrue("Speed must not exceed MAX_SPEED", engine.speed <= GameEngine.MAX_SPEED + 0.01f)
+            assertTrue("Speed should be non-decreasing", engine.speed >= previousSpeed - 0.01f)
+            previousSpeed = engine.speed
+        }
+        assertTrue("Score should advance and raise speed above base", engine.speed > GameEngine.BASE_SPEED)
+    }
+
+    @Test
+    fun `pterodactyl altitudes require distinct jump, duck, or low-profile choices`() {
+        fun testCollision(kind: ObstacleKind, yOffset: Float, height: Float, ducking: Boolean, jumpSteps: Int): Boolean {
+            val engine = GameEngine()
+            repeat(40) { engine.step(0.016f, 8, 4, false) } // finish intro run-in
+            engine.onDuckStateChanged(ducking)
+            if (jumpSteps > 0) {
+                engine.onJumpPressed()
+                repeat(jumpSteps) { engine.step(0.016f, 8, 4, false) }
+            }
+            val slot = engine.obstacles[0]
+            slot.active = true
+            slot.kind = kind
+            slot.x = engine.dinoX + 20f
+            slot.yOffset = yOffset
+            slot.width = 56f
+            slot.height = height
+            slot.hitPlayer = false
+            slot.scored = false
+
+            var hit = false
+            repeat(8) {
+                if (engine.step(0.016f, 8, 4, false).hitObstacle) hit = true
+            }
+            return hit
+        }
+
+        // PTERO_LOW (yOffset=12, height=34): hits standing, cleared by jump
+        assertTrue(testCollision(ObstacleKind.PTERO_LOW, 12f, 34f, ducking = false, jumpSteps = 0))
+        assertFalse(testCollision(ObstacleKind.PTERO_LOW, 12f, 34f, ducking = false, jumpSteps = 12))
+
+        // PTERO_MID (yOffset=40, height=34): hits standing head, cleared cleanly by ducking
+        assertTrue(testCollision(ObstacleKind.PTERO_MID, 40f, 34f, ducking = false, jumpSteps = 0))
+        assertFalse(testCollision(ObstacleKind.PTERO_MID, 40f, 34f, ducking = true, jumpSteps = 0))
+
+        // PTERO_HIGH (yOffset=68, height=32): cleared safely standing & ducking, hits panic-jump ascent
+        assertFalse(testCollision(ObstacleKind.PTERO_HIGH, 68f, 32f, ducking = false, jumpSteps = 0))
+        assertFalse(testCollision(ObstacleKind.PTERO_HIGH, 68f, 32f, ducking = true, jumpSteps = 0))
+        assertTrue(testCollision(ObstacleKind.PTERO_HIGH, 68f, 32f, ducking = false, jumpSteps = 5))
+    }
+
+    @Test
+    fun `auto cycle transitions cleanly between day and starry night at score milestones`() {
+        listOf(AppearanceTheme.CLASSIC, AppearanceTheme.OCEAN).forEach { theme ->
+            val palette = NexoThemePalettes.forAppearance(theme)
+            assertFalse(PixelSprites.paletteFor(BackgroundTheme.AUTO_CYCLE, 100, palette).isNight)
+            assertTrue(PixelSprites.paletteFor(BackgroundTheme.AUTO_CYCLE, 600, palette).isNight)
+            assertFalse(PixelSprites.paletteFor(BackgroundTheme.AUTO_CYCLE, 950, palette).isNight)
+        }
     }
 }

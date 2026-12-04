@@ -46,14 +46,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.NexoColors
+import com.example.ui.theme.LocalNexoPalette
 
 @Composable
 fun PixelPanel(
     modifier: Modifier = Modifier,
-    backgroundColor: Color = NexoColors.IndigoPanel,
-    borderColor: Color = NexoColors.IndigoBorder,
-    shadowColor: Color = NexoColors.IndigoDark,
+    backgroundColor: Color = LocalNexoPalette.current.panel,
+    borderColor: Color = LocalNexoPalette.current.border,
+    shadowColor: Color = LocalNexoPalette.current.dark,
     cornerRadius: Dp = 10.dp,
     borderWidth: Dp = 2.dp,
     shadowOffset: Dp = 4.dp,
@@ -87,15 +87,16 @@ fun PixelButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     testTag: String = "",
-    containerColor: Color = NexoColors.SandyGold,
-    contentColor: Color = NexoColors.IndigoBg,
-    borderColor: Color = NexoColors.SandyGoldBright,
-    shadowColor: Color = NexoColors.SandyGoldDark,
+    containerColor: Color = LocalNexoPalette.current.primary,
+    contentColor: Color = LocalNexoPalette.current.onPrimary,
+    borderColor: Color = LocalNexoPalette.current.primaryBright,
+    shadowColor: Color = LocalNexoPalette.current.primaryDark,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     fontSizeSp: Int = 15
 ) {
+    val palette = LocalNexoPalette.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -104,12 +105,13 @@ fun PixelButton(
         label = "btn_scale"
     )
     val effectiveContainer = when {
-        !enabled -> NexoColors.HeartLostGray
+        !enabled -> palette.disabledContainer
         isPressed -> containerColor.copy(alpha = 0.86f)
         else -> containerColor
     }
-    val effectiveBorder = if (!enabled) NexoColors.IndigoBorder else borderColor
-    val effectiveShadow = if (!enabled) NexoColors.IndigoDark else shadowColor
+    val effectiveContent = if (!enabled) palette.textMuted else contentColor
+    val effectiveBorder = if (!enabled) palette.border else borderColor
+    val effectiveShadow = if (!enabled) palette.dark else shadowColor
     val shape = RoundedCornerShape(8.dp)
 
     val tagMod = if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier
@@ -152,14 +154,14 @@ fun PixelButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = contentColor,
+                    tint = effectiveContent,
                     modifier = Modifier.size((fontSizeSp + 4).dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
             Text(
                 text = text,
-                color = contentColor,
+                color = effectiveContent,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontSize = fontSizeSp.sp,
                     fontWeight = FontWeight.Bold
@@ -179,10 +181,11 @@ fun PixelIconSquareButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     testTag: String = "",
-    containerColor: Color = NexoColors.IndigoPanel,
-    iconTint: Color = NexoColors.SandyGold,
-    borderColor: Color = NexoColors.IndigoBorder
+    containerColor: Color = LocalNexoPalette.current.panel,
+    iconTint: Color = LocalNexoPalette.current.primary,
+    borderColor: Color = LocalNexoPalette.current.border
 ) {
+    val palette = LocalNexoPalette.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -215,7 +218,7 @@ fun PixelIconSquareButton(
                     val off = if (isPressed) 1.dp.toPx() else 3.dp.toPx()
                     val r = 10.dp.toPx()
                     drawRoundRect(
-                        color = NexoColors.IndigoDark,
+                        color = palette.dark,
                         topLeft = Offset(0f, off),
                         size = size,
                         cornerRadius = CornerRadius(r, r)
@@ -236,7 +239,7 @@ fun PixelIconSquareButton(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = label,
-            color = NexoColors.CreamWhite,
+            color = palette.textPrimary,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -252,13 +255,15 @@ fun PixelSwitch(
     modifier: Modifier = Modifier,
     testTag: String = ""
 ) {
+    val palette = LocalNexoPalette.current
     val thumbOffset by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = spring(stiffness = 600f),
         label = "switch_thumb"
     )
-    val trackColor = if (checked) NexoColors.ContinueGreen else NexoColors.IndigoDark
-    val borderColor = if (checked) NexoColors.SandyGoldBright else NexoColors.IndigoBorder
+    val trackColor = if (checked) palette.success else palette.dark
+    val borderColor = if (checked) palette.primaryBright else palette.border
+    val thumbColor = if (checked) palette.onSuccess else palette.textMuted
     val tagMod = if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier
 
     Box(
@@ -285,7 +290,7 @@ fun PixelSwitch(
                     .offset(x = (28 * thumbOffset).dp)
                     .size(width = 20.dp, height = 18.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (checked) NexoColors.CreamWhite else NexoColors.CreamMuted)
+                    .background(thumbColor)
             )
         }
     }
@@ -298,15 +303,16 @@ fun PixelSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalNexoPalette.current
     Slider(
         value = value,
         onValueChange = onValueChange,
         valueRange = valueRange,
         modifier = modifier.fillMaxWidth(),
         colors = SliderDefaults.colors(
-            thumbColor = NexoColors.SandyGold,
-            activeTrackColor = NexoColors.SandyGold,
-            inactiveTrackColor = NexoColors.IndigoDark
+            thumbColor = palette.primary,
+            activeTrackColor = palette.primary,
+            inactiveTrackColor = palette.dark
         )
     )
 }
