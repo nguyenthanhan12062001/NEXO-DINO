@@ -72,7 +72,9 @@ jobs:
           path: dist/
 
       - name: Generate separated changelog
-        run: ./gradlew generateChangelog -PreleaseChannel=${{ inputs.channel }}
+        run: |
+          chmod +x gradlew
+          ./gradlew generateChangelog -PreleaseChannel=${{ inputs.channel }}
 
       - name: Extract channel release notes
         id: notes

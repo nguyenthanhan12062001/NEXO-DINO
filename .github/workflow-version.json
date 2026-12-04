@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "workflowVersion": "1.1.0",
+  "workflowVersion": "1.1.1",
   "tagPrefix": "workflow-v",
   "changeClassification": {
     "patch": "Bug fixes, cache tuning, or non-breaking YAML formatting improvements; does not require new workflow tag unless fixing production incident.",
@@ -21,11 +21,11 @@
     "androidMinSdk": 24
   },
   "workflows": {
-    "ci.yml": "1.0.0",
-    "validation.yml": "1.0.0",
-    "build.yml": "1.1.0",
-    "release.yml": "1.1.0",
-    "_reusable-android-setup.yml": "1.0.0"
+    "ci.yml": "1.1.1",
+    "validation.yml": "1.1.1",
+    "build.yml": "1.1.1",
+    "release.yml": "1.1.1",
+    "_reusable-android-setup.yml": "1.1.1"
   },
   "history": [
     {
@@ -39,6 +39,12 @@
       "changeType": "minor",
       "date": "2026-12-04",
       "summary": "Wire RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_PASSWORD, and RELEASE_KEY_ALIAS ('upload') into build.yml and release.yml with temp keystore cleanup"
+    },
+    {
+      "workflowVersion": "1.1.1",
+      "changeType": "patch",
+      "date": "2026-12-04",
+      "summary": "Fix actions/setup-java v4.7.1 commit SHA typo, update gradle/actions/setup-gradle pin to v4.4.2, and ensure gradlew executable bit before wrapper runs"
     }
   ]
 }
