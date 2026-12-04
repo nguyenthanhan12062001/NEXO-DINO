@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "workflowVersion": "1.1.3",
+  "workflowVersion": "1.1.4",
   "tagPrefix": "workflow-v",
   "changeClassification": {
     "patch": "Bug fixes, cache tuning, or non-breaking YAML formatting improvements; does not require new workflow tag unless fixing production incident.",
@@ -16,16 +16,16 @@
   "compatibility": {
     "minVersionJsonSchema": 1,
     "gradleWrapperTarget": "9.3.1",
-    "jdkVersion": 17,
+    "jdkVersion": 21,
     "androidCompileSdk": 36,
     "androidMinSdk": 24
   },
   "workflows": {
-    "ci.yml": "1.1.3",
-    "validation.yml": "1.1.2",
-    "build.yml": "1.1.3",
+    "ci.yml": "1.1.4",
+    "validation.yml": "1.1.4",
+    "build.yml": "1.1.4",
     "release.yml": "1.1.3",
-    "_reusable-android-setup.yml": "1.1.2"
+    "_reusable-android-setup.yml": "1.1.4"
   },
   "history": [
     {
@@ -57,6 +57,12 @@
       "changeType": "patch",
       "date": "2026-12-04",
       "summary": "Replace actions/upload-artifact SHA with verified v7.0.1 commit SHA (043fb46d1a93c77aae656e7c1c64a875d1fc6a0a) and collect nested release artifacts reliably in release.yml"
+    },
+    {
+      "workflowVersion": "1.1.4",
+      "changeType": "patch",
+      "date": "2026-12-04",
+      "summary": "Upgrade workflow runner JDK from 17 to 21 to satisfy Robolectric 4.16.1 Android SDK 36 sandbox requirement"
     }
   ]
 }

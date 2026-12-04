@@ -9,10 +9,10 @@ on:
         type: number
         default: 0
       java_version:
-        description: "JDK version matching project compileOptions"
+        description: "JDK version required by AGP 9 / Robolectric SDK 36"
         required: false
         type: string
-        default: "17"
+        default: "21"
 
 jobs:
   setup:
