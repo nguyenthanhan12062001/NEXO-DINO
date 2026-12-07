@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -43,7 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.LeaderboardEntry
 import com.example.data.LocalizedStrings
-import com.example.ui.components.PixelButton
+import com.example.ui.components.EditorialIconButton
+import com.example.ui.components.EditorialPillBadge
 import com.example.ui.components.PixelPanel
 import com.example.ui.theme.LocalNexoPalette
 import com.example.ui.theme.PixelDisplayFontFamily
@@ -73,30 +76,48 @@ fun LeaderboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 20.dp, vertical = 10.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .widthIn(max = 680.dp)
+                    .fillMaxWidth()
+            ) {
+                EditorialIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = strings.backButton,
+                    onClick = onBack,
+                    testTag = "leaderboard_back_button"
+                )
                 Icon(
                     imageVector = Icons.Filled.EmojiEvents,
                     contentDescription = null,
                     tint = palette.primary,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(22.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = strings.leaderboardTitle,
-                    color = palette.primary,
-                    style = MaterialTheme.typography.headlineMedium
+                    color = palette.textPrimary,
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f)
                 )
+                if (bestScore > 0) {
+                    EditorialPillBadge(
+                        text = "${strings.bestScoreLabel} ${bestScore.toString().padStart(5, '0')}"
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             PixelPanel(
-                borderColor = palette.primary.copy(alpha = 0.7f),
-                contentPadding = PaddingValues(12.dp),
+                borderColor = palette.border,
+                contentPadding = PaddingValues(14.dp),
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = 680.dp)
                     .fillMaxWidth()
                     .weight(1f)
             ) {
@@ -109,8 +130,8 @@ fun LeaderboardScreen(
                         Icon(
                             imageVector = Icons.Filled.EmojiEvents,
                             contentDescription = null,
-                            tint = palette.primary.copy(alpha = 0.45f),
-                            modifier = Modifier.size(48.dp)
+                            tint = palette.textMuted.copy(alpha = 0.45f),
+                            modifier = Modifier.size(44.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -135,30 +156,30 @@ fun LeaderboardScreen(
                         ) {
                             Text(
                                 text = strings.rankHeader,
-                                color = palette.primary,
+                                color = palette.textMuted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.width(72.dp)
                             )
                             Text(
                                 text = strings.playerHeader,
-                                color = palette.primary,
+                                color = palette.textMuted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = strings.dateHeader,
-                                color = palette.primary,
+                                color = palette.textMuted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = strings.scoreHeader,
-                                color = palette.primary,
+                                color = palette.textMuted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -169,16 +190,16 @@ fun LeaderboardScreen(
                                 val isBest = entry.score == bestScore && bestScore > 0 && index == 0
                                 val medalColor = if (palette.isMonochrome) {
                                     when (rank) {
-                                        1 -> Color(0xFFFFFFFF)
-                                        2 -> Color(0xFFD0D0D8)
-                                        3 -> Color(0xFFA0A0AA)
+                                        1 -> palette.textPrimary
+                                        2 -> palette.textPrimary.copy(alpha = 0.78f)
+                                        3 -> palette.textMuted
                                         else -> palette.textMuted
                                     }
                                 } else {
                                     when (rank) {
-                                        1 -> Color(0xFFFFD54F)
-                                        2 -> Color(0xFFD8DEE9)
-                                        3 -> Color(0xFFE59866)
+                                        1 -> Color(0xFFE9B949)
+                                        2 -> Color(0xFFA0AEC0)
+                                        3 -> Color(0xFFD9824C)
                                         else -> palette.textMuted
                                     }
                                 }
@@ -186,17 +207,17 @@ fun LeaderboardScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(
-                                            if (isBest) palette.primary.copy(alpha = 0.14f)
-                                            else palette.bg.copy(alpha = 0.85f)
+                                            if (isBest) palette.primary.copy(alpha = 0.1f)
+                                            else palette.bg
                                         )
                                         .border(
-                                            width = if (isBest) 2.dp else 1.dp,
-                                            color = if (isBest) palette.primary else palette.border.copy(alpha = 0.6f),
-                                            shape = RoundedCornerShape(8.dp)
+                                            width = if (isBest) 1.5.dp else 1.dp,
+                                            color = if (isBest) palette.primary else palette.border.copy(alpha = 0.7f),
+                                            shape = RoundedCornerShape(10.dp)
                                         )
-                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .padding(horizontal = 12.dp, vertical = 9.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -229,19 +250,13 @@ fun LeaderboardScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         if (isBest) {
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(4.dp))
-                                                    .background(palette.primary)
-                                                    .padding(horizontal = 5.dp, vertical = 1.dp)
-                                            ) {
-                                                Text(
-                                                    text = strings.personalBestTag,
-                                                    color = palette.onPrimary,
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                                                )
-                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            EditorialPillBadge(
+                                                text = strings.personalBestTag,
+                                                containerColor = palette.primary,
+                                                borderColor = palette.primary,
+                                                textColor = palette.onPrimary
+                                            )
                                         }
                                     }
 
@@ -256,7 +271,7 @@ fun LeaderboardScreen(
                                         text = entry.score.toString().padStart(5, '0'),
                                         fontFamily = PixelDisplayFontFamily,
                                         fontSize = 16.sp,
-                                        color = if (isBest) palette.primaryBright else palette.textPrimary
+                                        color = if (isBest) palette.primary else palette.textPrimary
                                     )
                                 }
                             }
@@ -264,16 +279,6 @@ fun LeaderboardScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            PixelButton(
-                text = strings.backButton,
-                onClick = onBack,
-                testTag = "leaderboard_back_button",
-                fontSizeSp = 14,
-                modifier = Modifier.width(180.dp)
-            )
         }
     }
 }

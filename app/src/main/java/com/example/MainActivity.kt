@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.DinoSkin
 import com.example.ui.screens.AboutGameDialog
 import com.example.ui.screens.AnimatedSplashScreen
+import com.example.ui.screens.AppUpdateDialog
 import com.example.ui.screens.FeatureDiscoveryOverlay
 import com.example.ui.screens.GameOverScreen
 import com.example.ui.screens.GameplayDiscoveryTargets
@@ -39,10 +41,17 @@ import com.example.ui.screens.OnboardingOverviewModal
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SkinSelectorScreen
 import com.example.ui.theme.NexoDinoTheme
+import com.example.update.AppUpdateState
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    private val unknownSourcesLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.onUnknownSourcesPermissionResult()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +79,8 @@ class MainActivity : ComponentActivity() {
             val isInitialized by viewModel.isAppInitialized.collectAsStateWithLifecycle()
             val gameOverSummary by viewModel.gameOverSummary.collectAsStateWithLifecycle()
             val runtimeOpt by viewModel.runtimeOptimization.collectAsStateWithLifecycle()
+            val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+            val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
 
             LaunchedEffect(runtimeOpt.targetFrameRateHz) {
                 viewModel.displayController.applyWindowPreferredModeIfNeeded(this@MainActivity)
@@ -92,6 +103,11 @@ class MainActivity : ComponentActivity() {
                     isInitialized = isInitialized,
                     gameOverSummary = gameOverSummary,
                     runtimeOptimization = runtimeOpt,
+                    updateState = updateState,
+                    showUpdateDialog = showUpdateDialog,
+                    onRequestUnknownSourcesPermission = {
+                        unknownSourcesLauncher.launch(viewModel.updateManager.buildUnknownSourcesSettingsIntent())
+                    },
                     viewModel = viewModel
                 )
             }
@@ -131,6 +147,9 @@ private fun NexoDinoAppRoot(
     isInitialized: Boolean,
     gameOverSummary: GameOverSummary?,
     runtimeOptimization: com.example.hardware.RuntimeOptimizationState,
+    updateState: AppUpdateState,
+    showUpdateDialog: Boolean,
+    onRequestUnknownSourcesPermission: () -> Unit,
     viewModel: MainViewModel
 ) {
     val selectedSkin = remember(persisted.settings.selectedSkinId) {
@@ -161,7 +180,8 @@ private fun NexoDinoAppRoot(
                         strings = strings,
                         bestScore = persisted.bestScore,
                         selectedSkin = selectedSkin,
-                        isAnimated = !showOnboarding && !showAbout,
+                        isAnimated = !showOnboarding && !showAbout && !showUpdateDialog,
+                        updateState = updateState,
                         onStartPlay = {
                             runKey++
                             viewModel.startGameplay()
@@ -170,6 +190,15 @@ private fun NexoDinoAppRoot(
                         onOpenSkinSelector = { viewModel.openSkinSelector() },
                         onOpenSettings = { viewModel.openSettings(fromPause = false) },
                         onOpenAbout = { viewModel.setAboutDialogVisible(true) },
+                        onOpenUpdate = {
+                            when (updateState) {
+                                is AppUpdateState.Available,
+                                is AppUpdateState.PermissionRequired,
+                                is AppUpdateState.Downloading,
+                                is AppUpdateState.ReadyToInstall -> viewModel.openUpdateDialog()
+                                else -> viewModel.checkForUpdates(silent = false)
+                            }
+                        },
                         onDiscoveryTargetsChanged = { menuTargets = it }
                     )
                 }
@@ -223,6 +252,7 @@ private fun NexoDinoAppRoot(
                         currentLanguage = persisted.language,
                         settings = persisted.settings,
                         runtimeOptimization = runtimeOptimization,
+                        updateState = updateState,
                         onBack = { viewModel.closeSettings() },
                         onSelectLanguage = { viewModel.setLanguage(it) },
                         onUpdateSettings = { viewModel.updateSettings(it) },
@@ -231,6 +261,8 @@ private fun NexoDinoAppRoot(
                         onSetCustomThemeColors = { viewModel.setCustomThemeColors(it) },
                         onSetBackgroundTheme = { viewModel.setBackgroundTheme(it) },
                         onSetFpsPreference = { viewModel.setFpsPreference(it) },
+                        onCheckForUpdates = { viewModel.checkForUpdates(silent = false) },
+                        onOpenUpdateDialog = { viewModel.openUpdateDialog() },
                         onResetSettings = { viewModel.resetSettings() },
                         onClearRecords = { viewModel.clearRecords() }
                     )
@@ -261,7 +293,22 @@ private fun NexoDinoAppRoot(
             AboutGameDialog(
                 strings = strings,
                 runtimeOptimization = runtimeOptimization,
+                onCheckUpdates = {
+                    viewModel.setAboutDialogVisible(false)
+                    viewModel.checkForUpdates(silent = false)
+                },
                 onDismiss = { viewModel.setAboutDialogVisible(false) }
+            )
+        }
+
+        if (showUpdateDialog) {
+            AppUpdateDialog(
+                strings = strings,
+                updateState = updateState,
+                onCheckAgain = { viewModel.checkForUpdates(silent = false) },
+                onStartUpdate = { viewModel.startOrContinueUpdate(onRequestUnknownSourcesPermission) },
+                onManualInstall = { viewModel.triggerManualInstall() },
+                onDismiss = { viewModel.dismissUpdateDialog() }
             )
         }
 

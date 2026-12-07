@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -16,11 +17,11 @@ import com.example.data.CustomThemeColors
 val LocalNexoPalette = staticCompositionLocalOf { NexoThemePalettes.classic() }
 
 private val NexoShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(14.dp),
-    extraLarge = RoundedCornerShape(18.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
@@ -34,25 +35,47 @@ fun NexoDinoTheme(
         NexoThemePalettes.forAppearance(appearanceTheme, customColors)
     }
     val colorScheme = remember(palette) {
-        darkColorScheme(
-            primary = palette.primary,
-            onPrimary = palette.onPrimary,
-            primaryContainer = palette.panel,
-            onPrimaryContainer = palette.textPrimary,
-            secondary = palette.secondary,
-            onSecondary = palette.onSecondary,
-            tertiary = palette.danger,
-            onTertiary = palette.onDanger,
-            background = palette.bg,
-            onBackground = palette.textPrimary,
-            surface = palette.panel,
-            onSurface = palette.textPrimary,
-            surfaceVariant = palette.dark,
-            onSurfaceVariant = palette.textMuted,
-            outline = palette.border,
-            error = palette.danger,
-            onError = palette.onDanger
-        )
+        if (palette.isLight) {
+            lightColorScheme(
+                primary = palette.primary,
+                onPrimary = palette.onPrimary,
+                primaryContainer = palette.panel,
+                onPrimaryContainer = palette.textPrimary,
+                secondary = palette.secondary,
+                onSecondary = palette.onSecondary,
+                tertiary = palette.danger,
+                onTertiary = palette.onDanger,
+                background = palette.bg,
+                onBackground = palette.textPrimary,
+                surface = palette.panel,
+                onSurface = palette.textPrimary,
+                surfaceVariant = palette.disabledContainer,
+                onSurfaceVariant = palette.textMuted,
+                outline = palette.border,
+                error = palette.danger,
+                onError = palette.onDanger
+            )
+        } else {
+            darkColorScheme(
+                primary = palette.primary,
+                onPrimary = palette.onPrimary,
+                primaryContainer = palette.panel,
+                onPrimaryContainer = palette.textPrimary,
+                secondary = palette.secondary,
+                onSecondary = palette.onSecondary,
+                tertiary = palette.danger,
+                onTertiary = palette.onDanger,
+                background = palette.bg,
+                onBackground = palette.textPrimary,
+                surface = palette.panel,
+                onSurface = palette.textPrimary,
+                surfaceVariant = palette.dark,
+                onSurfaceVariant = palette.textMuted,
+                outline = palette.border,
+                error = palette.danger,
+                onError = palette.onDanger
+            )
+        }
     }
     val typography = remember(language) { createNexoTypography(language) }
     CompositionLocalProvider(LocalNexoPalette provides palette) {

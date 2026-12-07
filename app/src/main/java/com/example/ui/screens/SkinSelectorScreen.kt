@@ -5,24 +5,27 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -45,12 +48,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.DinoSkin
 import com.example.data.LocalizedStrings
 import com.example.game.DinoPose
 import com.example.game.PixelSprites
 import com.example.game.PixelSprites.drawDino
+import com.example.ui.components.EditorialIconButton
+import com.example.ui.components.EditorialPillBadge
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
 import com.example.ui.theme.LocalNexoPalette
@@ -93,250 +99,280 @@ fun SkinSelectorScreen(
             .testTag("skin_selector_screen")
     ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 20.dp, vertical = 10.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            // Header
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .size(48.dp)
-                        .testTag("skin_back_button")
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.panel)
-                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
-                        .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = strings.backButton,
-                        tint = palette.textPrimary
-                    )
-                }
+            // Minimal Editorial Header
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                EditorialIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = strings.backButton,
+                    onClick = onBack,
+                    testTag = "skin_back_button"
+                )
                 Text(
                     text = strings.characterSelectTitle,
-                    color = palette.primary,
+                    color = palette.textPrimary,
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier.weight(1f)
+                )
+                EditorialPillBadge(
+                    text = "${unlockedSkinIds.size}/${skins.size} ${strings.unlockedLabel}",
+                    containerColor = palette.panel,
+                    borderColor = palette.border,
+                    textColor = palette.textMuted
                 )
             }
 
-            // Center Card Preview + Left/Right Arrows
+            // 2-Column Editorial Showcase: Left live spotlight + Right 2x3 Skin Grid
             Row(
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.widthIn(max = 560.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("skin_prev_button")
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.panel)
-                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
-                        .clickable {
-                            previewIndex = (previewIndex - 1 + skins.size) % skins.size
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = null,
-                        tint = palette.textPrimary,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-
+                // Left Live Pedestal Card
                 PixelPanel(
                     borderColor = if (isEquipped) palette.primary else palette.border,
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(14.dp),
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .fillMaxHeight()
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(116.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(palette.bg)
-                                .border(2.dp, palette.border, RoundedCornerShape(10.dp)),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val p = (size.minDimension / 30f).coerceAtLeast(2.6f)
-                                val bottomY = size.height * 0.85f
-                                val dinoX = size.width * 0.5f - p * (PixelSprites.STAND_GRID_WIDTH * 0.5f)
-                                val pose = if (!isUnlocked) {
-                                    DinoPose.IDLE
-                                } else if ((animTime * 6f).toInt() % 2 == 0) {
-                                    DinoPose.RUN_1
-                                } else {
-                                    DinoPose.RUN_2
-                                }
-                                drawDino(
-                                    x = dinoX,
-                                    bottomY = bottomY,
-                                    pixelSize = p,
-                                    skin = currentPreview,
-                                    pose = pose,
-                                    isBlinking = (animTime % 3.2f) > 3.05f,
-                                    alpha = if (isUnlocked) 1f else 0.4f,
-                                    monochrome = palette.isMonochrome
-                                )
-                            }
-                            if (!isUnlocked) {
-                                Icon(
-                                    imageVector = Icons.Filled.Lock,
-                                    contentDescription = strings.lockedLabel,
-                                    tint = palette.primary,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = DinoSkin.localizedName(currentPreview.id, strings),
-                                color = palette.textPrimary,
-                                style = MaterialTheme.typography.titleLarge
+                            EditorialIconButton(
+                                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = "Previous",
+                                onClick = { previewIndex = (previewIndex - 1 + skins.size) % skins.size },
+                                testTag = "skin_prev_button"
                             )
-                            val badgeColor = if (isUnlocked) palette.success else palette.danger
-                            val badgeBorder = if (isUnlocked) palette.success else palette.dangerBorder
+
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(badgeColor.copy(alpha = 0.2f))
-                                    .border(1.dp, badgeBorder, RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    .weight(1f)
+                                    .height(112.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.bg)
+                                    .border(1.dp, palette.border, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val p = (size.minDimension / 30f).coerceAtLeast(2.6f)
+                                    val bottomY = size.height * 0.86f
+                                    val dinoX = size.width * 0.5f - p * (PixelSprites.STAND_GRID_WIDTH * 0.5f)
+                                    val pose = if (!isUnlocked) {
+                                        DinoPose.IDLE
+                                    } else if ((animTime * 6f).toInt() % 2 == 0) {
+                                        DinoPose.RUN_1
+                                    } else {
+                                        DinoPose.RUN_2
+                                    }
+                                    drawDino(
+                                        x = dinoX,
+                                        bottomY = bottomY,
+                                        pixelSize = p,
+                                        skin = currentPreview,
+                                        pose = pose,
+                                        isBlinking = (animTime % 3.2f) > 3.05f,
+                                        alpha = if (isUnlocked) 1f else 0.38f,
+                                        monochrome = palette.isMonochrome,
+                                        isNight = !palette.isLight
+                                    )
+                                }
+                                if (!isUnlocked) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Lock,
+                                        contentDescription = strings.lockedLabel,
+                                        tint = palette.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                            }
+
+                            EditorialIconButton(
+                                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Next",
+                                onClick = { previewIndex = (previewIndex + 1) % skins.size },
+                                testTag = "skin_next_button"
+                            )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
+                                    text = DinoSkin.localizedName(currentPreview.id, strings),
+                                    color = palette.textPrimary,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                EditorialPillBadge(
                                     text = when {
                                         isEquipped -> strings.selectedBadge
                                         isUnlocked -> strings.unlockedLabel
                                         else -> strings.lockedLabel
                                     },
-                                    color = if (isUnlocked) palette.success else palette.dangerBorder,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                    containerColor = if (isUnlocked) palette.success.copy(alpha = 0.16f) else palette.danger.copy(alpha = 0.16f),
+                                    borderColor = if (isUnlocked) palette.success else palette.danger,
+                                    textColor = if (isUnlocked) palette.success else palette.danger
                                 )
                             }
-                            if (!isUnlocked) {
-                                Text(
-                                    text = String.format(strings.unlockRequirementTemplate, currentPreview.unlockScore),
-                                    color = palette.textMuted,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            PixelButton(
-                                text = if (isEquipped) strings.selectedBadge else strings.selectButton,
-                                icon = if (isEquipped) Icons.Filled.Check else null,
-                                enabled = isUnlocked && !isEquipped,
-                                onClick = { onSelectSkin(currentPreview.id) },
-                                testTag = "skin_select_button",
-                                fontSizeSp = 14,
-                                modifier = Modifier.width(160.dp)
+
+                            Text(
+                                text = if (isUnlocked) {
+                                    DinoSkin.localizedDescription(currentPreview.id, strings)
+                                } else {
+                                    String.format(strings.unlockRequirementTemplate, currentPreview.unlockScore)
+                                },
+                                color = palette.textMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+
+                        PixelButton(
+                            text = if (isEquipped) strings.selectedBadge else strings.selectButton,
+                            icon = if (isEquipped) Icons.Filled.Check else null,
+                            enabled = isUnlocked && !isEquipped,
+                            onClick = { onSelectSkin(currentPreview.id) },
+                            testTag = "skin_select_button",
+                            fontSizeSp = 14,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
-                Box(
+                // Right 2x3 Skin Grid Selector
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .size(48.dp)
-                        .testTag("skin_next_button")
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.panel)
-                        .border(2.dp, palette.border, RoundedCornerShape(10.dp))
-                        .clickable {
-                            previewIndex = (previewIndex + 1) % skins.size
-                        },
-                    contentAlignment = Alignment.Center
+                        .weight(1.05f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.textPrimary,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-
-            // Bottom Thumbnail Strip + BACK button
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState())
-                ) {
-                    skins.forEachIndexed { idx, skin ->
-                        val unlocked = skin.id in unlockedSkinIds
-                        val activePreview = idx == previewIndex
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(palette.panel)
-                                .border(
-                                    width = if (activePreview) 2.5.dp else 1.5.dp,
-                                    color = if (activePreview) palette.primary else palette.border,
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .clickable { previewIndex = idx },
-                            contentAlignment = Alignment.Center
+                    skins.chunked(2).forEachIndexed { rowIdx, rowSkins ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val p = (size.minDimension / 30f).coerceAtLeast(1.4f)
-                                drawDino(
-                                    x = size.width * 0.5f - p * (PixelSprites.STAND_GRID_WIDTH * 0.5f),
-                                    bottomY = size.height * 0.86f,
-                                    pixelSize = p,
+                            rowSkins.forEachIndexed { colIdx, skin ->
+                                val idx = rowIdx * 2 + colIdx
+                                val unlocked = skin.id in unlockedSkinIds
+                                val activePreview = idx == previewIndex
+                                val equipped = skin.id == selectedSkinId
+                                SkinGridCard(
                                     skin = skin,
-                                    pose = DinoPose.IDLE,
-                                    alpha = if (unlocked) 1f else 0.35f,
-                                    monochrome = palette.isMonochrome
-                                )
-                            }
-                            if (!unlocked) {
-                                Icon(
-                                    imageVector = Icons.Filled.Lock,
-                                    contentDescription = strings.lockedLabel,
-                                    tint = palette.primary,
-                                    modifier = Modifier.size(16.dp)
+                                    label = DinoSkin.localizedName(skin.id, strings),
+                                    unlocked = unlocked,
+                                    equipped = equipped,
+                                    selectedPreview = activePreview,
+                                    unlockHint = "${skin.unlockScore}",
+                                    onClick = { previewIndex = idx },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                PixelButton(
-                    text = strings.backButton,
-                    onClick = onBack,
-                    containerColor = palette.panel,
-                    contentColor = palette.textPrimary,
-                    borderColor = palette.border,
-                    shadowColor = palette.dark,
-                    fontSizeSp = 13,
-                    modifier = Modifier.width(120.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkinGridCard(
+    skin: DinoSkin,
+    label: String,
+    unlocked: Boolean,
+    equipped: Boolean,
+    selectedPreview: Boolean,
+    unlockHint: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalNexoPalette.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .defaultMinSize(minHeight = 68.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selectedPreview) palette.primary.copy(alpha = 0.12f) else palette.panel)
+            .border(
+                width = if (selectedPreview) 2.dp else 1.dp,
+                color = if (selectedPreview) palette.primary else palette.border,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(palette.bg)
+                .border(1.dp, palette.border, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val p = (size.minDimension / 29f).coerceAtLeast(1.3f)
+                drawDino(
+                    x = size.width * 0.5f - p * (PixelSprites.STAND_GRID_WIDTH * 0.5f),
+                    bottomY = size.height * 0.88f,
+                    pixelSize = p,
+                    skin = skin,
+                    pose = DinoPose.IDLE,
+                    alpha = if (unlocked) 1f else 0.35f,
+                    monochrome = palette.isMonochrome,
+                    isNight = !palette.isLight
                 )
             }
+            if (!unlocked) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = palette.textPrimary,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (equipped) "✓" else if (unlocked) "OK" else "$unlockHint pts",
+                color = if (equipped) palette.primary else palette.textMuted,
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }

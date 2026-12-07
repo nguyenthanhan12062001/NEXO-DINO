@@ -4,6 +4,15 @@ _Generated automatically from `version.json` and Git history. Stable and Beta ch
 
 ## Stable Releases
 
+### 1.3.0 (versionCode: 7) — 2026-12-06
+- Channel: `stable` | Tag: `v1.3.0`
+- Release Notes:
+  - Redesigned entire interface in Minimal Editorial 2D aesthetic with asymmetric Main Menu, horizontal Split-Pane Settings, and 2-column Skin showcase
+  - Rebuilt 6 curated themes (Ink & Paper default, Dusk Mirage, Glacier Drift, Matcha Zen, Neon Grid, Custom Studio) with theme-synced weather particles
+  - Upgraded 6 Dino skins with custom pixel-art accessories (Bandana, Explorer Hat, Royal Crown, Cyber Visor, Fossil Ribs)
+  - Rebalanced acceleration pacing (~22s smooth center-to-left glide), added collision hitstop, heavy fast-fall bursts, and 2-obstacle Skill Waves
+  - Added GitHub Releases in-app Auto-Updater with unknown-app-sources permission handling, auto/manual APK install, and automatic post-update APK cleanup
+
 ### 1.2.0 (versionCode: 5) — 2026-12-04
 - Channel: `stable` | Tag: `v1.2.0`
 - Release Notes:

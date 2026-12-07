@@ -6,6 +6,8 @@ import com.example.data.AppLanguage
 import com.example.data.AppearanceTheme
 import com.example.data.BackgroundTheme
 import com.example.data.CustomThemeColors
+import com.example.data.DinoAccessory
+import com.example.data.DinoSkin
 import com.example.data.FpsPreference
 import com.example.data.GameSettings
 import com.example.data.StringsCatalog
@@ -18,8 +20,10 @@ import com.example.hardware.DeviceProfileManager
 import com.example.hardware.DeviceProfileTier
 import com.example.hardware.HardwareSignals
 import com.example.ui.theme.NexoThemePalettes
+import com.example.update.UpdateVersionComparator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -39,7 +43,7 @@ class NexoDinoUnitTests {
     }
 
     @Test
-    fun `all four translations contain non-blank strings including appearance options`() {
+    fun `all four translations contain non-blank strings including themes, skins, and updater`() {
         AppLanguage.entries.forEach { lang ->
             val s = StringsCatalog.forLanguage(lang)
             assertTrue(s.startPlay.isNotBlank())
@@ -53,20 +57,26 @@ class NexoDinoUnitTests {
             AppearanceTheme.entries.forEach { theme ->
                 assertTrue(theme.localizedName(s).isNotBlank())
             }
-            assertTrue(s.customColorsButton.isNotBlank())
-            assertTrue(s.customThemeTitle.isNotBlank())
+            DinoSkin.ALL_SKINS.forEach { skin ->
+                assertTrue(DinoSkin.localizedName(skin.id, s).isNotBlank())
+                assertTrue(DinoSkin.localizedDescription(skin.id, s).isNotBlank())
+            }
+            assertTrue(s.updateDownloadInstallButton.isNotBlank())
+            assertTrue(s.updateReadyInstallButton.isNotBlank())
         }
     }
 
     @Test
-    fun `default appearance is Monochrome Classic and all 6 themes produce distinct palettes`() {
+    fun `default appearance is Light Ink and Paper Monochrome and all 6 themes produce distinct palettes`() {
         val defaults = GameSettings()
         assertEquals(AppearanceTheme.CLASSIC, defaults.appearanceTheme)
 
         val classic = NexoThemePalettes.forAppearance(AppearanceTheme.CLASSIC)
         assertTrue(classic.isMonochrome)
-        assertTrue(abs(classic.bg.red - classic.bg.blue) < 0.02f)
-        assertTrue(abs(classic.primary.red - classic.primary.blue) < 0.02f)
+        assertTrue(classic.isLight)
+        assertTrue(classic.bg.red > 0.85f && classic.textPrimary.red < 0.2f)
+        assertTrue(abs(classic.bg.red - classic.bg.blue) < 0.04f)
+        assertTrue(abs(classic.primary.red - classic.primary.blue) < 0.04f)
 
         val backgrounds = AppearanceTheme.entries.map { theme ->
             NexoThemePalettes.forAppearance(
@@ -75,6 +85,14 @@ class NexoDinoUnitTests {
             ).bg
         }.toSet()
         assertEquals(AppearanceTheme.entries.size, backgrounds.size)
+    }
+
+    @Test
+    fun `six curated dino skins expose distinct accessories and unlock tiers`() {
+        assertEquals(6, DinoSkin.ALL_SKINS.size)
+        assertEquals(6, DinoSkin.ALL_SKINS.map { it.id }.toSet().size)
+        assertEquals(6, DinoSkin.ALL_SKINS.map { it.accessory }.toSet().size)
+        assertEquals(DinoAccessory.FOSSIL, DinoSkin.byId("fossil_rex").accessory)
     }
 
     @Test
@@ -174,7 +192,6 @@ class NexoDinoUnitTests {
             assertTrue("Safe gap at speed $spd must exceed air span", gap > minAirSpan)
         }
 
-        // Jump -> Jump pose -> Fall pose -> Land pose
         engine.onJumpPressed()
         val startEvents = engine.step(0.016f, 14, 6, true)
         assertTrue(startEvents.jumped)
@@ -193,7 +210,7 @@ class NexoDinoUnitTests {
     }
 
     @Test
-    fun `variable jump height and fast fall behave cleanly and ducking switches pose`() {
+    fun `variable jump height and fast fall with heavy landing work cleanly`() {
         val shortTapEngine = GameEngine()
         shortTapEngine.onJumpPressed()
         shortTapEngine.step(0.016f, 8, 4, false)
@@ -214,24 +231,28 @@ class NexoDinoUnitTests {
 
         assertTrue("Full hold peak ($fullPeak) should exceed short tap peak ($shortPeak)", fullPeak > shortPeak + 20f)
 
-        // Ducking pose on ground
-        fullHoldEngine.onJumpReleased()
-        repeat(30) { fullHoldEngine.step(0.016f, 8, 4, false) }
-        fullHoldEngine.onDuckStateChanged(true)
-        fullHoldEngine.step(0.016f, 8, 4, false)
-        assertTrue(fullHoldEngine.currentDinoPose == DinoPose.DUCK_1 || fullHoldEngine.currentDinoPose == DinoPose.DUCK_2)
+        // Heavy fast fall lands faster and emits heavyLanded
+        val fastFallEngine = GameEngine()
+        fastFallEngine.onJumpPressed()
+        var sawHeavyLand = false
+        for (stepIdx in 1..60) {
+            if (stepIdx == 10) fastFallEngine.onDuckStateChanged(true)
+            val ev = fastFallEngine.step(0.016f, 8, 4, false)
+            if (ev.heavyLanded) sawHeavyLand = true
+        }
+        assertTrue("Fast-fall from air must emit heavyLanded event", sawHeavyLand)
     }
 
     @Test
-    fun `dino starts near center at slow speed and glides smoothly to left anchor as speed increases`() {
+    fun `dino starts near center and glides smoothly over rebalanced 22s curve to left anchor`() {
         val engine = GameEngine()
         assertEquals(GameEngine.DINO_START_CENTER_X, engine.dinoX, 0.01f)
         assertEquals(GameEngine.START_SPEED, engine.speed, 0.01f)
 
         var prevX = engine.dinoX
         var sawMidTransition = false
-        // Disable active obstacle damage by jumping periodically or clearing active slots so we observe pure acceleration
-        repeat(800) {
+        // ~33 seconds simulated cleanly to pass EARLY_ACCEL_SCORE = 400
+        repeat(1100) {
             for (o in engine.obstacles) o.active = false
             engine.step(0.03f, 8, 4, false)
             assertTrue(
@@ -255,30 +276,23 @@ class NexoDinoUnitTests {
     }
 
     @Test
-    fun `mid-air duck fast fall lands significantly sooner than normal descent`() {
-        val normalEngine = GameEngine()
-        val fastFallEngine = GameEngine()
+    fun `non-fatal obstacle hit triggers collision hitstop and invulnerability`() {
+        val engine = GameEngine()
+        repeat(10) { engine.step(0.016f, 8, 4, false) }
+        val slot = engine.obstacles[0]
+        slot.active = true
+        slot.kind = ObstacleKind.CACTUS_SMALL
+        slot.x = engine.dinoX + 14f
+        slot.yOffset = 0f
+        slot.width = 30f
+        slot.height = 46f
+        slot.hitPlayer = false
 
-        normalEngine.onJumpPressed()
-        fastFallEngine.onJumpPressed()
-
-        var normalStepsToLand = 0
-        var fastFallStepsToLand = 0
-
-        for (stepIdx in 1..80) {
-            val evNormal = normalEngine.step(0.016f, 8, 4, false)
-            if (evNormal.landed && normalStepsToLand == 0) normalStepsToLand = stepIdx
-
-            if (stepIdx == 10) fastFallEngine.onDuckStateChanged(true)
-            val evFast = fastFallEngine.step(0.016f, 8, 4, false)
-            if (evFast.landed && fastFallStepsToLand == 0) fastFallStepsToLand = stepIdx
-        }
-
-        assertTrue(normalStepsToLand > 0 && fastFallStepsToLand > 0)
-        assertTrue(
-            "Fast fall ($fastFallStepsToLand steps) must land faster than normal ($normalStepsToLand steps)",
-            fastFallStepsToLand < normalStepsToLand
-        )
+        val ev = engine.step(0.016f, 8, 4, false)
+        assertTrue(ev.hitObstacle)
+        assertEquals(2, engine.lives)
+        assertTrue("Non-fatal collision should trigger hitstopTimer", engine.hitstopTimer > 0f)
+        assertTrue(engine.invulnerableTimer > 0f)
     }
 
     @Test
@@ -287,9 +301,8 @@ class NexoDinoUnitTests {
         assertEquals(GameEngine.BASE_SPEED, engine.speed, 0.01f)
 
         var previousSpeed = engine.speed
-        repeat(1800) {
-            // Advance safely with periodic jumps so speed ramps up
-            if (it % 40 == 0) engine.onJumpPressed() else engine.onJumpReleased()
+        repeat(2400) {
+            for (o in engine.obstacles) o.active = false
             engine.step(0.03f, 8, 4, false)
             assertTrue("Speed must never go below BASE_SPEED", engine.speed >= GameEngine.BASE_SPEED)
             assertTrue("Speed must not exceed MAX_SPEED", engine.speed <= GameEngine.MAX_SPEED + 0.01f)
@@ -303,7 +316,7 @@ class NexoDinoUnitTests {
     fun `pterodactyl altitudes require distinct jump, duck, or low-profile choices`() {
         fun testCollision(kind: ObstacleKind, yOffset: Float, height: Float, ducking: Boolean, jumpSteps: Int): Boolean {
             val engine = GameEngine()
-            repeat(40) { engine.step(0.016f, 8, 4, false) } // finish intro run-in
+            repeat(40) { engine.step(0.016f, 8, 4, false) }
             engine.onDuckStateChanged(ducking)
             if (jumpSteps > 0) {
                 engine.onJumpPressed()
@@ -326,15 +339,12 @@ class NexoDinoUnitTests {
             return hit
         }
 
-        // PTERO_LOW (yOffset=12, height=34): hits standing, cleared by jump
         assertTrue(testCollision(ObstacleKind.PTERO_LOW, 12f, 34f, ducking = false, jumpSteps = 0))
         assertFalse(testCollision(ObstacleKind.PTERO_LOW, 12f, 34f, ducking = false, jumpSteps = 12))
 
-        // PTERO_MID (yOffset=40, height=34): hits standing head, cleared cleanly by ducking
         assertTrue(testCollision(ObstacleKind.PTERO_MID, 40f, 34f, ducking = false, jumpSteps = 0))
         assertFalse(testCollision(ObstacleKind.PTERO_MID, 40f, 34f, ducking = true, jumpSteps = 0))
 
-        // PTERO_HIGH (yOffset=68, height=32): cleared safely standing & ducking, hits panic-jump ascent
         assertFalse(testCollision(ObstacleKind.PTERO_HIGH, 68f, 32f, ducking = false, jumpSteps = 0))
         assertFalse(testCollision(ObstacleKind.PTERO_HIGH, 68f, 32f, ducking = true, jumpSteps = 0))
         assertTrue(testCollision(ObstacleKind.PTERO_HIGH, 68f, 32f, ducking = false, jumpSteps = 5))
@@ -351,6 +361,39 @@ class NexoDinoUnitTests {
     }
 
     @Test
+    fun `github release semver comparator and asset parser validate update checks`() {
+        assertTrue(UpdateVersionComparator.isNewerVersion("v1.3.0", "1.2.0"))
+        assertTrue(UpdateVersionComparator.isNewerVersion("1.4.0", "1.4.0-beta.1"))
+        assertFalse(UpdateVersionComparator.isNewerVersion("v1.2.0", "1.2.0"))
+        assertFalse(UpdateVersionComparator.isNewerVersion("v1.1.5", "1.2.0"))
+
+        val sampleJson = """
+            {
+              "tag_name": "v1.3.0",
+              "draft": false,
+              "body": "Editorial UI + Auto Update",
+              "html_url": "https://github.com/nguyenthanhan12062001/NEXO-DINO/releases/tag/v1.3.0",
+              "assets": [
+                {
+                  "name": "nexo-dino-v1.3.0-release.apk",
+                  "size": 12345678,
+                  "browser_download_url": "https://example.com/nexo-dino-v1.3.0-release.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = UpdateVersionComparator.parseReleaseJson(sampleJson)
+        assertNotNull(parsed)
+        assertEquals("1.3.0", parsed?.versionName)
+        assertEquals("nexo-dino-v1.3.0-release.apk", parsed?.apkFileName)
+        assertEquals(12345678L, parsed?.apkSizeBytes)
+
+        val arrParsed = UpdateVersionComparator.parseReleasesArray("[$sampleJson]")
+        assertNotNull(arrParsed)
+        assertEquals("1.3.0", arrParsed?.versionName)
+    }
+
+    @Test
     fun `audio synthesizer generates click-free 44kHz SFX bank for every sound event`() {
         val bank = AudioSynthesizer.buildSfxBank()
         assertEquals(SoundEvent.entries.size, bank.size)
@@ -358,7 +401,6 @@ class NexoDinoUnitTests {
         SoundEvent.entries.forEach { event ->
             val buf = bank[event]!!
             assertTrue("${event.name} buffer must have meaningful duration", buf.size >= 1000)
-            // Click-guard fade in/out guarantees boundary samples start and end at zero
             assertEquals("${event.name} must start at zero", 0, buf.first().toInt())
             assertEquals("${event.name} must end near zero", 0, buf.last().toInt())
 

@@ -46,10 +46,9 @@ class SpeedLine {
 
 /**
  * Pure Kotlin Chrome-Dino-style endless runner simulation:
- * - Smoothstep intro run-in to stable left-third runner placement + bounded subtle speed shift
- * - Score-and-distance-coupled speed progression with hard cap (`MAX_SPEED`)
- * - Variable jump height (tap for low hop, hold for full arc), mid-air fast fall, landing squash
- * - 3 cactus types + 3 pterodactyl altitudes with guaranteed navigable safe spacing
+ * - Balanced two-stage acceleration curve (~22s early glide to left anchor, ~120s to MAX_SPEED)
+ * - Variable jump height, mid-air fast fall with heavy-landing dust burst, and collision hitstop
+ * - 3 cactus types + 3 pterodactyl altitudes + curated 2-obstacle rhythm waves above 300 pts
  * - Fixed-capacity object pools (zero per-frame allocations)
  */
 class GameEngine(
@@ -73,19 +72,20 @@ class GameEngine(
         const val DINO_DUCK_WIDTH = 72f
         const val DINO_DUCK_HEIGHT = 36f
 
-        // Chrome Dino pacing & gravity curve
-        const val START_SPEED = 310f
+        // Rebalanced Chrome Dino pacing & gravity curve
+        const val START_SPEED = 320f
         const val BASE_SPEED = START_SPEED
-        const val LEFT_SETTLE_SPEED = 620f
-        const val MAX_SPEED = 1040f
-        const val EARLY_ACCEL_SCORE = 220f
-        const val SPEED_PER_SCORE = 0.45f
+        const val LEFT_SETTLE_SPEED = 560f
+        const val MAX_SPEED = 1020f
+        const val EARLY_ACCEL_SCORE = 400f
+        const val SPEED_PER_SCORE = 0.21f
         const val JUMP_VELOCITY = 820f
         const val GRAVITY = 2650f
         const val MIN_VARIABLE_JUMP_HEIGHT = 34f
         const val JUMP_CUT_GRAVITY_MULT = 2.25f
         const val FAST_FALL_GRAVITY_MULT = 3.2f
-        const val LANDING_SQUASH_DURATION = 0.085f
+        const val LANDING_SQUASH_DURATION = 0.09f
+        const val HITSTOP_DURATION = 0.055f
         const val INVULNERABLE_DURATION = 1.35f
         const val JUMP_BUFFER_WINDOW = 0.11f
     }
@@ -123,6 +123,8 @@ class GameEngine(
         private set
     var squashTimer: Float = 0f
         private set
+    var hitstopTimer: Float = 0f
+        private set
     var traumaShake: Float = 0f
         private set
     var runAnimTimer: Float = 0f
@@ -135,15 +137,18 @@ class GameEngine(
         private set
 
     private var jumpBufferedTimer: Float = 0f
-    private var nextSpawnDistance: Float = 440f
+    private var nextSpawnDistance: Float = 480f
     private var distanceSinceLastSpawn: Float = 0f
     private var dustEmitTimer: Float = 0f
     private var speedLineTimer: Float = 0f
     private var lastMilestoneReached: Int = 0
+    private var wasFastFallingInAir: Boolean = false
+    private var pendingWaveKind: ObstacleKind? = null
 
     data class StepEvents(
         val jumped: Boolean = false,
         val landed: Boolean = false,
+        val heavyLanded: Boolean = false,
         val hitObstacle: Boolean = false,
         val milestoneReached: Int? = null,
         val gameOver: Boolean = false
@@ -173,17 +178,20 @@ class GameEngine(
         isJumpHeld = false
         invulnerableTimer = 0f
         squashTimer = 0f
+        hitstopTimer = 0f
         traumaShake = 0f
         runAnimTimer = 0f
         groundScrollOffset = 0f
         mountainScrollOffset = 0f
         cloudScrollOffset = 0f
         jumpBufferedTimer = 0f
-        nextSpawnDistance = 460f
+        nextSpawnDistance = 480f
         distanceSinceLastSpawn = 0f
         dustEmitTimer = 0f
         speedLineTimer = 0f
         lastMilestoneReached = 0
+        wasFastFallingInAir = false
+        pendingWaveKind = null
         for (o in obstacles) o.active = false
         for (p in dustParticles) p.active = false
         for (s in speedLines) s.active = false
@@ -214,13 +222,20 @@ class GameEngine(
             return StepEvents(gameOver = true)
         }
 
+        // Tactile collision hitstop freezes action briefly (~55ms) before resuming
+        if (hitstopTimer > 0f) {
+            hitstopTimer = max(0f, hitstopTimer - dt)
+            return StepEvents()
+        }
+
         var jumped = false
         var landed = false
+        var heavyLanded = false
         var hit = false
         var milestone: Int? = null
 
         survivalSeconds += dt
-        // Two-stage smooth speed curve: slow opening pace -> smooth acceleration -> high-speed cruise up to MAX_SPEED
+        // Rebalanced two-stage acceleration: ~22s smooth glide into cruise speed, gradual climb to MAX_SPEED
         val s = distanceScoreAccum
         speed = if (s <= EARLY_ACCEL_SCORE) {
             START_SPEED + (s / EARLY_ACCEL_SCORE) * (LEFT_SETTLE_SPEED - START_SPEED)
@@ -266,12 +281,16 @@ class GameEngine(
             jumpBufferedTimer = 0f
             squashTimer = 0f
             isDucking = false
+            wasFastFallingInAir = false
             jumped = true
             if (pixelEffectsEnabled) spawnDustBurst(maxDustParticles, count = 4)
         }
 
         // Vertical physics with variable jump height & mid-air fast fall (never hovers)
         if (dinoY > 0f || dinoVy > 0f) {
+            if (isDucking && dinoY > 12f) {
+                wasFastFallingInAir = true
+            }
             val gravMult = when {
                 isDucking && dinoVy <= 0f -> FAST_FALL_GRAVITY_MULT
                 isDucking && dinoVy > 0f -> 2.8f
@@ -285,9 +304,17 @@ class GameEngine(
                 dinoVy = 0f
                 squashTimer = LANDING_SQUASH_DURATION
                 landed = true
-                if (pixelEffectsEnabled) spawnDustBurst(maxDustParticles, count = 4)
+                if (wasFastFallingInAir) {
+                    heavyLanded = true
+                    traumaShake = max(traumaShake, 0.18f)
+                    if (pixelEffectsEnabled) spawnDustBurst(maxDustParticles, count = 7)
+                } else if (pixelEffectsEnabled) {
+                    spawnDustBurst(maxDustParticles, count = 4)
+                }
+                wasFastFallingInAir = false
             }
         } else if (pixelEffectsEnabled) {
+            wasFastFallingInAir = false
             dustEmitTimer += dt
             if (dustEmitTimer >= 0.095f) {
                 dustEmitTimer = 0f
@@ -308,7 +335,7 @@ class GameEngine(
         }
 
         // Update speed lines when running fast
-        if (pixelEffectsEnabled && speed > LEFT_SETTLE_SPEED - 40f) {
+        if (pixelEffectsEnabled && speed > LEFT_SETTLE_SPEED - 20f) {
             speedLineTimer += dt
             if (speedLineTimer >= 0.14f) {
                 speedLineTimer = 0f
@@ -321,12 +348,29 @@ class GameEngine(
             if (line.x + line.length < -20f) line.active = false
         }
 
-        // Spawn obstacles respecting invariant minimum safe gap
+        // Spawn obstacles & curated 2-obstacle rhythm waves respecting invariant minimum safe gap
         distanceSinceLastSpawn += dx
         if (distanceSinceLastSpawn >= nextSpawnDistance) {
-            spawnObstacle()
+            val isWaveFollowUp = pendingWaveKind != null
+            val spawnedKind = spawnObstacle()
             distanceSinceLastSpawn = 0f
-            nextSpawnDistance = computeGuaranteedSafeGap(speed)
+            nextSpawnDistance = if (pendingWaveKind != null) {
+                // Curated rhythm follow-up spacing: still strictly exceeds air span + landing reaction buffer
+                val jumpAirTime = (2f * JUMP_VELOCITY) / GRAVITY
+                val minJumpSpan = speed * jumpAirTime
+                minJumpSpan + 145f + speed * 0.14f
+            } else if (isWaveFollowUp) {
+                computeGuaranteedSafeGap(speed) * 1.08f
+            } else {
+                computeGuaranteedSafeGap(speed)
+            }
+            if (spawnedKind != null && !isWaveFollowUp && score >= 300 && random.nextFloat() < 0.28f) {
+                pendingWaveKind = when (spawnedKind) {
+                    ObstacleKind.CACTUS_SMALL -> if (random.nextBoolean()) ObstacleKind.PTERO_MID else ObstacleKind.CACTUS_SMALL
+                    ObstacleKind.PTERO_LOW -> ObstacleKind.PTERO_HIGH
+                    else -> null
+                }
+            }
         }
 
         // Player hitbox strictly coupled to current `dinoX` and posture
@@ -381,6 +425,7 @@ class GameEngine(
                         invulnerableTimer = 0f
                     } else {
                         invulnerableTimer = INVULNERABLE_DURATION
+                        hitstopTimer = HITSTOP_DURATION
                     }
                     traumaShake = 1.0f
                     hit = true
@@ -391,6 +436,7 @@ class GameEngine(
         return StepEvents(
             jumped = jumped,
             landed = landed,
+            heavyLanded = heavyLanded,
             hitObstacle = hit,
             milestoneReached = milestone,
             gameOver = isDead || lives <= 0
@@ -405,20 +451,22 @@ class GameEngine(
         val speedNorm = ((currentSpeed - START_SPEED) / (MAX_SPEED - START_SPEED)).coerceIn(0f, 1f)
         val jumpAirTime = (2f * JUMP_VELOCITY) / GRAVITY
         val minJumpSpan = currentSpeed * jumpAirTime
-        val reactionBuffer = 165f + (currentSpeed * 0.16f)
+        val reactionBuffer = 175f + (currentSpeed * 0.17f)
         val minSafeGap = minJumpSpan + reactionBuffer
-        // Tighter maximum random extra as pace increases so challenge scales smoothly without unfair clusters
-        val maxRandomExtra = 235f - (speedNorm * 85f)
+        val maxRandomExtra = 250f - (speedNorm * 85f)
         val randomExtra = random.nextFloat() * maxRandomExtra
         return minSafeGap + randomExtra
     }
 
-    private fun spawnObstacle() {
-        val slot = obstacles.firstOrNull { !it.active } ?: return
-        val allowPtero = score >= 150
-        val allowCluster = score >= 60
+    private fun spawnObstacle(): ObstacleKind? {
+        val slot = obstacles.firstOrNull { !it.active } ?: return null
+        val forced = pendingWaveKind
+        pendingWaveKind = null
+
+        val allowPtero = score >= 160
+        val allowCluster = score >= 70
         val roll = random.nextFloat()
-        val kind = when {
+        val kind = forced ?: when {
             allowPtero && roll > 0.88f -> ObstacleKind.PTERO_HIGH
             allowPtero && roll > 0.74f -> ObstacleKind.PTERO_MID
             allowPtero && roll > 0.62f -> ObstacleKind.PTERO_LOW
@@ -455,6 +503,7 @@ class GameEngine(
                 slot.yOffset = 68f; slot.width = 56f; slot.height = 32f
             }
         }
+        return kind
     }
 
     private fun spawnDustBurst(maxActive: Int, count: Int) {

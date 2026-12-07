@@ -2,6 +2,15 @@ package com.example.data
 
 import androidx.compose.runtime.Immutable
 
+enum class DinoAccessory {
+    NONE,
+    BANDANA,
+    EXPLORER,
+    ROYAL_CROWN,
+    CYBER_VISOR,
+    FOSSIL
+}
+
 @Immutable
 data class DinoSkin(
     val id: String,
@@ -9,49 +18,64 @@ data class DinoSkin(
     val bodyHex: Long,
     val bellyHex: Long,
     val accentHex: Long,
-    val outlineHex: Long
+    val outlineHex: Long,
+    val accessory: DinoAccessory = DinoAccessory.NONE
 ) {
     companion object {
         val ALL_SKINS = listOf(
             DinoSkin(
                 id = "classic_sand",
                 unlockScore = 0,
-                bodyHex = 0xFFF4BD68,
-                bellyHex = 0xFFF5F0E5,
-                accentHex = 0xFFE66B60,
-                outlineHex = 0xFF141418
+                bodyHex = 0xFF2B2B30,
+                bellyHex = 0xFF6A6A74,
+                accentHex = 0xFF8C8C96,
+                outlineHex = 0xFF141418,
+                accessory = DinoAccessory.NONE
             ),
             DinoSkin(
                 id = "coral_ember",
                 unlockScore = 250,
-                bodyHex = 0xFFE66B60,
-                bellyHex = 0xFFFFD88A,
-                accentHex = 0xFFF5F0E5,
-                outlineHex = 0xFF141418
+                bodyHex = 0xFFE6785E,
+                bellyHex = 0xFFFCE8CF,
+                accentHex = 0xFFD93848,
+                outlineHex = 0xFF1A1416,
+                accessory = DinoAccessory.BANDANA
             ),
             DinoSkin(
                 id = "twilight_dino",
                 unlockScore = 600,
-                bodyHex = 0xFF829DEB,
-                bellyHex = 0xFFF5F0E5,
-                accentHex = 0xFFF4BD68,
-                outlineHex = 0xFF141418
+                bodyHex = 0xFF7CA47C,
+                bellyHex = 0xFFEFE6CE,
+                accentHex = 0xFFC88B44,
+                outlineHex = 0xFF1A2018,
+                accessory = DinoAccessory.EXPLORER
             ),
             DinoSkin(
                 id = "gold_pharaoh",
                 unlockScore = 1000,
-                bodyHex = 0xFFFFD452,
-                bellyHex = 0xFFFFF3C4,
-                accentHex = 0xFF5D76C9,
-                outlineHex = 0xFF141418
+                bodyHex = 0xFFF4C54C,
+                bellyHex = 0xFFFFF4D2,
+                accentHex = 0xFF8B38B8,
+                outlineHex = 0xFF1E1710,
+                accessory = DinoAccessory.ROYAL_CROWN
             ),
             DinoSkin(
                 id = "cyber_nexo",
                 unlockScore = 1500,
-                bodyHex = 0xFF47E5BC,
-                bellyHex = 0xFF25243D,
-                accentHex = 0xFFE66B60,
-                outlineHex = 0xFF0E1424
+                bodyHex = 0xFF2D3250,
+                bellyHex = 0xFF424769,
+                accentHex = 0xFF00F5D4,
+                outlineHex = 0xFF0B0A16,
+                accessory = DinoAccessory.CYBER_VISOR
+            ),
+            DinoSkin(
+                id = "fossil_rex",
+                unlockScore = 2200,
+                bodyHex = 0xFFEDE8DC,
+                bellyHex = 0xFF565863,
+                accentHex = 0xFFB8B4A8,
+                outlineHex = 0xFF18181D,
+                accessory = DinoAccessory.FOSSIL
             )
         )
 
@@ -63,7 +87,18 @@ data class DinoSkin(
             "twilight_dino" -> strings.skinTwilightName
             "gold_pharaoh" -> strings.skinPharaohName
             "cyber_nexo" -> strings.skinCyberName
+            "fossil_rex" -> strings.skinFossilName
             else -> strings.skinClassicName
+        }
+
+        fun localizedDescription(skinId: String, strings: LocalizedStrings): String = when (skinId) {
+            "classic_sand" -> strings.skinClassicDesc
+            "coral_ember" -> strings.skinCoralDesc
+            "twilight_dino" -> strings.skinTwilightDesc
+            "gold_pharaoh" -> strings.skinPharaohDesc
+            "cyber_nexo" -> strings.skinCyberDesc
+            "fossil_rex" -> strings.skinFossilDesc
+            else -> strings.skinClassicDesc
         }
     }
 }
@@ -82,13 +117,21 @@ enum class BackgroundTheme {
     }
 }
 
+enum class WeatherEffect {
+    NONE,
+    SAND_DRIFT,
+    SNOWFALL,
+    MIST,
+    NEON_STREAKS
+}
+
 enum class AppearanceTheme {
-    CLASSIC, // Monochrome: white, black, gray (default)
-    DESERT,
-    OCEAN,
-    FOREST,
-    SUNSET,
-    CUSTOM;
+    CLASSIC, // Ink & Paper (Monochrome editorial default)
+    DESERT,  // Dusk Mirage
+    OCEAN,   // Glacier Drift
+    FOREST,  // Matcha Zen
+    SUNSET,  // Neon Grid
+    CUSTOM;  // Custom Studio
 
     fun localizedName(strings: LocalizedStrings): String = when (this) {
         CLASSIC -> strings.appearanceClassic
@@ -98,14 +141,23 @@ enum class AppearanceTheme {
         SUNSET -> strings.appearanceSunset
         CUSTOM -> strings.appearanceCustom
     }
+
+    fun weatherEffect(): WeatherEffect = when (this) {
+        CLASSIC -> WeatherEffect.NONE
+        DESERT -> WeatherEffect.SAND_DRIFT
+        OCEAN -> WeatherEffect.SNOWFALL
+        FOREST -> WeatherEffect.MIST
+        SUNSET -> WeatherEffect.NEON_STREAKS
+        CUSTOM -> WeatherEffect.NONE
+    }
 }
 
 @Immutable
 data class CustomThemeColors(
-    val primaryHex: Long = 0xFFE8EAEE,
-    val backgroundHex: Long = 0xFF16191F,
-    val surfaceHex: Long = 0xFF232832,
-    val skyHex: Long = 0xFF3E566E
+    val primaryHex: Long = 0xFF00F5D4,
+    val backgroundHex: Long = 0xFF12151E,
+    val surfaceHex: Long = 0xFF1D2230,
+    val skyHex: Long = 0xFF2E4766
 )
 
 enum class FpsPreference {

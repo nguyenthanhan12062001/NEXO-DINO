@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -69,7 +70,7 @@ fun OnboardingOverviewModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.dark.copy(alpha = 0.84f))
+            .background(palette.dark.copy(alpha = 0.74f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -79,7 +80,7 @@ fun OnboardingOverviewModal(
         contentAlignment = Alignment.Center
     ) {
         PixelPanel(
-            borderColor = palette.primary,
+            borderColor = palette.border,
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth(0.75f)
@@ -91,28 +92,28 @@ fun OnboardingOverviewModal(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(palette.primary.copy(alpha = 0.16f))
-                        .border(2.dp, palette.primary, RoundedCornerShape(12.dp)),
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(palette.primary.copy(alpha = 0.12f))
+                        .border(1.dp, palette.primary.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = palette.primary,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
                 Text(
                     text = title,
-                    color = palette.primary,
+                    color = palette.textPrimary,
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
                     text = body,
-                    color = palette.textPrimary,
+                    color = palette.textMuted,
                     style = MaterialTheme.typography.bodyLarge
                 )
 
@@ -121,7 +122,7 @@ fun OnboardingOverviewModal(
                         Box(
                             modifier = Modifier
                                 .size(width = if (i == slideIndex) 20.dp else 8.dp, height = 8.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(CircleShape)
                                 .background(if (i == slideIndex) palette.primary else palette.border)
                         )
                     }
@@ -135,10 +136,10 @@ fun OnboardingOverviewModal(
                         text = strings.onboardingSkip,
                         onClick = onComplete,
                         testTag = "onboarding_skip_button",
-                        containerColor = palette.dark,
+                        containerColor = palette.bg,
                         contentColor = palette.textMuted,
                         borderColor = palette.border,
-                        shadowColor = palette.bg,
+                        shadowColor = palette.dark,
                         fontSizeSp = 13,
                         modifier = Modifier.weight(1f)
                     )
@@ -183,7 +184,7 @@ fun FeatureDiscoveryOverlay(
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         ) {
-            drawRect(color = palette.dark.copy(alpha = 0.78f))
+            drawRect(color = palette.dark.copy(alpha = 0.72f))
             if (targetBounds != null && targetBounds.width > 0f && targetBounds.height > 0f) {
                 val pad = 10.dp.toPx()
                 val left = (targetBounds.left - pad).coerceAtLeast(0f)
@@ -202,7 +203,7 @@ fun FeatureDiscoveryOverlay(
                     topLeft = Offset(left, top),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                    style = Stroke(width = 3.dp.toPx())
+                    style = Stroke(width = 2.5.dp.toPx())
                 )
             }
         }
@@ -215,7 +216,7 @@ fun FeatureDiscoveryOverlay(
             contentAlignment = Alignment.TopCenter
         ) {
             PixelPanel(
-                borderColor = palette.primary,
+                borderColor = palette.border,
                 modifier = Modifier
                     .padding(top = 48.dp)
                     .widthIn(max = 420.dp)
@@ -232,7 +233,7 @@ fun FeatureDiscoveryOverlay(
                     ) {
                         Text(
                             text = title,
-                            color = palette.primary,
+                            color = palette.textPrimary,
                             style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.weight(1f)
                         )
@@ -244,7 +245,7 @@ fun FeatureDiscoveryOverlay(
                     }
                     Text(
                         text = body,
-                        color = palette.textPrimary,
+                        color = palette.textMuted,
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -256,10 +257,10 @@ fun FeatureDiscoveryOverlay(
                             PixelButton(
                                 text = strings.onboardingSkip,
                                 onClick = onSkip,
-                                containerColor = palette.dark,
+                                containerColor = palette.bg,
                                 contentColor = palette.textMuted,
                                 borderColor = palette.border,
-                                shadowColor = palette.bg,
+                                shadowColor = palette.dark,
                                 fontSizeSp = 12,
                                 minHeight = 40.dp,
                                 modifier = Modifier.width(104.dp)

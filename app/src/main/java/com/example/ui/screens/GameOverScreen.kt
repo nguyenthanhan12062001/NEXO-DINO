@@ -20,10 +20,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +54,7 @@ import com.example.game.DinoPose
 import com.example.game.PixelSprites
 import com.example.game.PixelSprites.drawDesertEnvironment
 import com.example.game.PixelSprites.drawDino
+import com.example.ui.components.EditorialPillBadge
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
 import com.example.ui.theme.LocalNexoPalette
@@ -75,13 +72,13 @@ fun GameOverScreen(
 ) {
     BackHandler { onHome() }
 
-    val panelScale = remember { Animatable(0.86f) }
+    val panelScale = remember { Animatable(0.9f) }
     val scoreAnim = remember { Animatable(0f) }
 
     LaunchedEffect(summary.score) {
         panelScale.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
         )
     }
 
@@ -89,22 +86,16 @@ fun GameOverScreen(
         scoreAnim.snapTo(0f)
         scoreAnim.animateTo(
             targetValue = summary.score.toFloat(),
-            animationSpec = tween(durationMillis = 620, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 580, easing = FastOutSlowInEasing)
         )
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "record_fx")
     val pulse by infiniteTransition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        initialValue = 0.96f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(tween(750), RepeatMode.Reverse),
         label = "trophy_pulse"
-    )
-    val sparklePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.28f,
-        animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Restart),
-        label = "sparkle"
     )
 
     val appPalette = LocalNexoPalette.current
@@ -125,31 +116,22 @@ fun GameOverScreen(
                 cloudOffsetRatio = 0.2f,
                 mountainOffsetRatio = 0.1f,
                 groundOffsetRatio = 0.1f,
-                dimOverlayAlpha = 0.58f
+                dimOverlayAlpha = 0.56f,
+                weatherEffect = appPalette.weatherEffect,
+                weatherPhase = 0.5f
             )
 
             // Shocked Chrome-Dino-style Dead T-Rex on left ground
-            val dinoPx = (size.height * 0.0115f).coerceIn(3f, 6.2f)
+            val dinoPx = (size.height * 0.0125f).coerceIn(3.2f, 6.4f)
             drawDino(
-                x = size.width * 0.09f,
+                x = size.width * 0.08f,
                 bottomY = groundY,
                 pixelSize = dinoPx,
                 skin = skin,
                 pose = DinoPose.DEAD,
-                monochrome = appPalette.isMonochrome
+                monochrome = appPalette.isMonochrome,
+                isNight = worldPalette.isNight
             )
-
-            if (summary.isNewRecord) {
-                val offsets = floatArrayOf(0.24f, 0.22f, 0.76f, 0.24f, 0.30f, 0.62f, 0.72f, 0.64f, 0.50f, 0.14f)
-                for (i in offsets.indices step 2) {
-                    val alpha = (0.4f + 0.6f * kotlin.math.abs(kotlin.math.sin(sparklePhase + i))).coerceIn(0f, 1f)
-                    drawRect(
-                        color = appPalette.primaryBright.copy(alpha = alpha),
-                        topLeft = Offset(size.width * offsets[i], size.height * offsets[i + 1]),
-                        size = Size(7f, 7f)
-                    )
-                }
-            }
         }
 
         Column(
@@ -158,27 +140,19 @@ fun GameOverScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 20.dp, vertical = 10.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = strings.gameOverTitle,
-                    fontFamily = PixelDisplayFontFamily,
-                    fontSize = 26.sp,
-                    color = appPalette.dark,
-                    modifier = Modifier.offset(x = 3.dp, y = 3.dp)
-                )
-                Text(
-                    text = strings.gameOverTitle,
-                    fontFamily = PixelDisplayFontFamily,
-                    fontSize = 26.sp,
-                    color = if (appPalette.isMonochrome) appPalette.primaryBright else appPalette.dangerBorder
-                )
-            }
+            Text(
+                text = strings.gameOverTitle,
+                fontFamily = PixelDisplayFontFamily,
+                fontSize = 26.sp,
+                color = if (appPalette.isLight && !worldPalette.isNight) appPalette.textPrimary else appPalette.onPrimary
+            )
 
             PixelPanel(
-                backgroundColor = appPalette.bg.copy(alpha = 0.96f),
-                borderColor = appPalette.primary,
+                backgroundColor = appPalette.panel.copy(alpha = 0.96f),
+                borderColor = appPalette.border,
                 modifier = Modifier
                     .widthIn(max = 460.dp)
                     .fillMaxWidth(0.74f)
@@ -192,56 +166,43 @@ fun GameOverScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (summary.isNewRecord) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = pulse
-                                    scaleY = pulse
-                                }
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(appPalette.primary.copy(alpha = 0.18f))
-                                .border(1.5.dp, appPalette.primary, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 10.dp, vertical = 3.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.EmojiEvents,
-                                contentDescription = strings.newRecordBadge,
-                                tint = appPalette.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = strings.newRecordBadge,
-                                color = appPalette.primaryBright,
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp)
-                            )
-                        }
+                        EditorialPillBadge(
+                            text = strings.newRecordBadge,
+                            icon = Icons.Filled.EmojiEvents,
+                            containerColor = appPalette.primary,
+                            borderColor = appPalette.primary,
+                            textColor = appPalette.onPrimary,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = pulse
+                                scaleY = pulse
+                            }
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
                     }
 
                     Text(
                         text = strings.currentScoreLabel,
                         color = appPalette.textMuted,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp)
                     )
                     Text(
                         text = scoreAnim.value.toInt().toString().padStart(5, '0'),
                         fontFamily = PixelDisplayFontFamily,
-                        fontSize = 32.sp,
+                        fontSize = 34.sp,
                         color = appPalette.primary,
                         modifier = Modifier.testTag("game_over_score")
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Row(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(appPalette.panel)
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(appPalette.bg)
+                            .border(1.dp, appPalette.border, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         StatColumn(
                             label = strings.bestScoreLabel,
@@ -266,7 +227,7 @@ fun GameOverScreen(
                     onClick = onRestart,
                     testTag = "game_over_restart_button",
                     minHeight = 48.dp,
-                    fontSizeSp = 16,
+                    fontSizeSp = 15,
                     modifier = Modifier.width(220.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -282,7 +243,7 @@ fun GameOverScreen(
                         shadowColor = appPalette.dark,
                         minHeight = 48.dp,
                         fontSizeSp = 13,
-                        modifier = Modifier.width(150.dp)
+                        modifier = Modifier.width(146.dp)
                     )
                     PixelButton(
                         text = strings.leaderboardButton,
@@ -291,11 +252,11 @@ fun GameOverScreen(
                         testTag = "game_over_leaderboard_button",
                         containerColor = appPalette.secondary,
                         contentColor = appPalette.onSecondary,
-                        borderColor = appPalette.secondaryBright,
+                        borderColor = appPalette.secondary,
                         shadowColor = appPalette.secondaryDark,
                         minHeight = 48.dp,
                         fontSizeSp = 13,
-                        modifier = Modifier.width(165.dp)
+                        modifier = Modifier.width(160.dp)
                     )
                 }
             }
@@ -308,7 +269,7 @@ private fun StatColumn(label: String, value: String) {
     val palette = LocalNexoPalette.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(horizontal = 4.dp)
+        modifier = Modifier.padding(horizontal = 6.dp)
     ) {
         Text(
             text = label,

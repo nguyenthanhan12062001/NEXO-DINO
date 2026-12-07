@@ -19,6 +19,9 @@ import com.example.data.PersistedAppState
 import com.example.data.StringsCatalog
 import com.example.hardware.AdaptiveDisplayController
 import com.example.hardware.RuntimeOptimizationState
+import com.example.update.AppUpdateManager
+import com.example.update.AppUpdateState
+import com.example.update.GithubReleaseInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +52,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = NexoPreferencesRepository(application)
     val displayController = AdaptiveDisplayController(application)
     val audioEngine = RetroAudioEngine(application)
+    val updateManager = AppUpdateManager(application)
 
     private val _persistedState = MutableStateFlow(PersistedAppState())
     val persistedState: StateFlow<PersistedAppState> = _persistedState.asStateFlow()
@@ -84,8 +88,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val gameOverSummary: StateFlow<GameOverSummary?> = _gameOverSummary.asStateFlow()
 
     val runtimeOptimization: StateFlow<RuntimeOptimizationState> = displayController.runtimeState
+    val updateState: StateFlow<AppUpdateState> = updateManager.state
+    val showUpdateDialog: StateFlow<Boolean> = updateManager.showDialog
 
     private var hasInitializedOnce = false
+    private var pendingPermissionRelease: GithubReleaseInfo? = null
 
     init {
         viewModelScope.launch {
@@ -110,9 +117,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 repository.initializeFirstLaunchIfNeeded()
+                updateManager.cleanupDownloadedUpdates()
             }
             displayController.initialize(activity)
             _isAppInitialized.value = true
+            // Silent check for newer GitHub releases in background
+            launch { updateManager.checkForUpdates(silent = true) }
         }
     }
 
@@ -327,9 +337,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.clearAllRecords() }
     }
 
+    fun checkForUpdates(silent: Boolean = false) {
+        if (!silent) audioEngine.playEvent(SoundEvent.UI_TAP)
+        viewModelScope.launch {
+            updateManager.checkForUpdates(silent = silent)
+        }
+    }
+
+    fun openUpdateDialog() {
+        audioEngine.playEvent(SoundEvent.UI_TAP)
+        updateManager.openUpdateDialog()
+    }
+
+    fun dismissUpdateDialog() {
+        audioEngine.playEvent(SoundEvent.UI_TAP)
+        updateManager.dismissUpdateDialog()
+    }
+
+    fun startOrContinueUpdate(onRequestUnknownSourcesPermission: () -> Unit) {
+        audioEngine.playEvent(SoundEvent.UI_TAP)
+        val release = when (val s = updateState.value) {
+            is AppUpdateState.Available -> s.release
+            is AppUpdateState.PermissionRequired -> s.release
+            is AppUpdateState.Error -> s.retryRelease
+            else -> null
+        } ?: return
+
+        pendingPermissionRelease = release
+        viewModelScope.launch {
+            updateManager.beginDownloadAndInstall(
+                release = release,
+                onNeedPermission = onRequestUnknownSourcesPermission
+            )
+        }
+    }
+
+    fun onUnknownSourcesPermissionResult() {
+        val release = pendingPermissionRelease
+            ?: (updateState.value as? AppUpdateState.PermissionRequired)?.release
+            ?: (updateState.value as? AppUpdateState.Available)?.release
+            ?: return
+        if (updateManager.canInstallUnknownApps()) {
+            pendingPermissionRelease = null
+            viewModelScope.launch {
+                updateManager.beginDownloadAndInstall(release = release, onNeedPermission = {})
+            }
+        }
+    }
+
+    fun triggerManualInstall() {
+        audioEngine.playEvent(SoundEvent.UI_TAP)
+        updateManager.triggerManualInstall()
+    }
+
     override fun onCleared() {
         super.onCleared()
         displayController.release()
         audioEngine.release()
+        updateManager.release()
     }
 }

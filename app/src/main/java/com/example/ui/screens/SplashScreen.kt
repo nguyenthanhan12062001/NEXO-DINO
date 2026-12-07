@@ -58,7 +58,7 @@ fun AnimatedSplashScreen(
         BitmapFactory.decodeResource(context.resources, R.drawable.img_nexo_dino_logo)?.asImageBitmap()
     }
 
-    val entryScale = remember { Animatable(0.72f) }
+    val entryScale = remember { Animatable(0.78f) }
     val entryAlpha = remember { Animatable(0f) }
     val exitAlpha = remember { Animatable(1f) }
     val exitScale = remember { Animatable(1f) }
@@ -69,13 +69,13 @@ fun AnimatedSplashScreen(
             launch {
                 entryScale.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
                 )
             }
             launch {
                 entryAlpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
                 )
             }
         }
@@ -84,18 +84,18 @@ fun AnimatedSplashScreen(
 
     LaunchedEffect(entryCompleted, isAppInitialized) {
         if (entryCompleted && isAppInitialized) {
-            delay(180L)
+            delay(160L)
             coroutineScope {
                 launch {
                     exitScale.animateTo(
-                        targetValue = 1.07f,
-                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                        targetValue = 1.05f,
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
                     )
                 }
                 launch {
                     exitAlpha.animateTo(
                         targetValue = 0f,
-                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
                     )
                 }
             }
@@ -106,7 +106,7 @@ fun AnimatedSplashScreen(
     val infiniteTransition = rememberInfiniteTransition(label = "splash_loop")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 0.99f,
-        targetValue = 1.035f,
+        targetValue = 1.025f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -114,8 +114,8 @@ fun AnimatedSplashScreen(
         label = "pulse"
     )
     val glowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.16f,
-        targetValue = 0.34f,
+        initialValue = 0.08f,
+        targetValue = 0.22f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -144,16 +144,15 @@ fun AnimatedSplashScreen(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(280.dp)) {
+        Canvas(modifier = Modifier.size(260.dp)) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         palette.primary.copy(alpha = glowAlpha),
-                        palette.secondary.copy(alpha = glowAlpha * 0.35f),
                         Color.Transparent
                     )
                 ),
-                radius = size.minDimension * 0.52f
+                radius = size.minDimension * 0.5f
             )
         }
 
@@ -172,7 +171,7 @@ fun AnimatedSplashScreen(
                     contentScale = ContentScale.Fit,
                     colorFilter = logoFilter,
                     modifier = Modifier
-                        .size(176.dp)
+                        .size(164.dp)
                         .graphicsLayer {
                             val s = entryScale.value * (if (entryCompleted) pulseScale else 1f)
                             scaleX = s
@@ -182,17 +181,17 @@ fun AnimatedSplashScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             if (!isAppInitialized || !entryCompleted) {
                 val activeIndex = loadingPhase.toInt() % 3
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.graphicsLayer { alpha = entryAlpha.value }
                 ) {
                     for (i in 0 until 3) {
                         val isActive = i == activeIndex
-                        Canvas(modifier = Modifier.size(if (isActive) 10.dp else 8.dp)) {
+                        Canvas(modifier = Modifier.size(if (isActive) 8.dp else 6.dp)) {
                             drawRect(
                                 color = if (isActive) palette.primary else palette.border,
                                 topLeft = Offset.Zero,
@@ -202,7 +201,7 @@ fun AnimatedSplashScreen(
                     }
                 }
             } else {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }

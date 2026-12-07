@@ -5,7 +5,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.example.data.BackgroundTheme
+import com.example.data.DinoAccessory
 import com.example.data.DinoSkin
+import com.example.data.WeatherEffect
 import com.example.ui.theme.NexoColors
 import com.example.ui.theme.NexoPalette
 import com.example.ui.theme.NexoThemePalettes
@@ -289,15 +291,15 @@ object PixelSprites {
         )
         val sunsetPalette = if (appPalette.isMonochrome) {
             DesertPalette(
-                skyTop = Color(0xFF1A1A1F),
-                skyBottom = Color(0xFF42424B),
-                mountainFar = Color(0xFF34343B),
-                mountainNear = Color(0xFF232328),
-                groundTop = appPalette.groundTop,
-                groundFill = appPalette.groundFill,
-                cloudColor = appPalette.cloudColor.copy(alpha = 0.72f),
-                celestialColor = appPalette.celestialColor,
-                pebbleColor = appPalette.dark,
+                skyTop = Color(0xFF424249),
+                skyBottom = Color(0xFF9C9CA4),
+                mountainFar = Color(0xFF6B6B74),
+                mountainNear = Color(0xFF4F4F58),
+                groundTop = Color(0xFF28282D),
+                groundFill = Color(0xFF707078),
+                cloudColor = Color(0xFFE0E0E6).copy(alpha = 0.65f),
+                celestialColor = Color(0xFFF5F5F7),
+                pebbleColor = Color(0xFF141418),
                 isNight = false
             )
         } else {
@@ -315,16 +317,17 @@ object PixelSprites {
             )
         }
         val nightPalette = if (appPalette.isMonochrome) {
+            // Chalk-on-Obsidian starry night matching Chrome Dino inverted night palette
             DesertPalette(
-                skyTop = Color(0xFF0E0E11),
-                skyBottom = Color(0xFF1E1E24),
-                mountainFar = Color(0xFF28282F),
-                mountainNear = Color(0xFF17171B),
-                groundTop = Color(0xFF6C6C75),
-                groundFill = Color(0xFF3C3C44),
-                cloudColor = appPalette.cloudColor.copy(alpha = 0.28f),
-                celestialColor = appPalette.celestialColor,
-                pebbleColor = appPalette.dark,
+                skyTop = Color(0xFF0E0E12),
+                skyBottom = Color(0xFF1C1C22),
+                mountainFar = Color(0xFF2B2B33),
+                mountainNear = Color(0xFF1A1A20),
+                groundTop = Color(0xFFE2E2E8),
+                groundFill = Color(0xFF222228),
+                cloudColor = Color(0xFFEAEAEF).copy(alpha = 0.24f),
+                celestialColor = Color(0xFFF5F5F7),
+                pebbleColor = Color(0xFFD0D0D8),
                 isNight = true
             )
         } else {
@@ -347,7 +350,7 @@ object PixelSprites {
             BackgroundTheme.SUNSET_CANYON -> sunsetPalette
             BackgroundTheme.STARRY_DUNES -> nightPalette
             BackgroundTheme.AUTO_CYCLE -> {
-                // Iconic Chrome-Dino-inspired Day -> Dusk -> Starry Night -> Dawn cycle every 900 pts
+                // Smooth Day -> Dusk -> Starry Night -> Dawn cycle every 900 pts
                 val cycle = score % 900
                 when {
                     cycle < 350 -> dayPalette
@@ -382,7 +385,9 @@ object PixelSprites {
         cloudOffsetRatio: Float,
         mountainOffsetRatio: Float,
         groundOffsetRatio: Float,
-        dimOverlayAlpha: Float = 0f
+        dimOverlayAlpha: Float = 0f,
+        weatherEffect: WeatherEffect = WeatherEffect.NONE,
+        weatherPhase: Float = 0f
     ) {
         val bandCount = 5
         val bandH = groundY / bandCount
@@ -394,9 +399,9 @@ object PixelSprites {
 
         val sunSize = (size.height * 0.13f).coerceIn(28f, 68f)
         val sunX = size.width * 0.78f
-        val sunY = groundY * 0.22f
+        val sunY = groundY * 0.20f
         val px = (sunSize / 8f).coerceAtLeast(3f)
-        drawRect(palette.celestialColor.copy(alpha = 0.22f), Offset(sunX - px, sunY - px), Size(sunSize + px * 2, sunSize + px * 2))
+        drawRect(palette.celestialColor.copy(alpha = 0.16f), Offset(sunX - px, sunY - px), Size(sunSize + px * 2, sunSize + px * 2))
         drawRect(palette.celestialColor, Offset(sunX, sunY), Size(sunSize, sunSize))
 
         if (palette.isNight) {
@@ -407,7 +412,7 @@ object PixelSprites {
             }
         }
 
-        val cloudUnit = (size.height * 0.028f).coerceAtLeast(4f)
+        val cloudUnit = (size.height * 0.026f).coerceAtLeast(4f)
         for (i in 0..3) {
             val baseX = ((i * 0.29f - cloudOffsetRatio + 2f) % 1.25f - 0.15f) * size.width
             val baseY = groundY * (0.18f + (i % 2) * 0.13f)
@@ -428,11 +433,15 @@ object PixelSprites {
             drawPixelMountain(nx, groundY, nearW * 0.9f, nh, palette.mountainNear)
         }
 
+        // Subtle horizon grid glow for Neon Grid theme
+        if (weatherEffect == WeatherEffect.NEON_STREAKS) {
+            drawRect(palette.groundTop.copy(alpha = 0.22f), Offset(0f, groundY - 3f), Size(size.width, 6f))
+        }
+
         val groundH = size.height - groundY
-        val lipH = (groundH * 0.16f).coerceIn(6f, 16f)
+        val lipH = (groundH * 0.14f).coerceIn(4f, 12f)
         drawRect(palette.groundFill, Offset(0f, groundY), Size(size.width, groundH))
         drawRect(palette.groundTop, Offset(0f, groundY), Size(size.width, lipH))
-        drawRect(palette.pebbleColor.copy(alpha = 0.55f), Offset(0f, groundY), Size(size.width, 3f))
 
         val tileStep = 64f
         val scrollPx = (groundOffsetRatio * size.width) % tileStep
@@ -442,14 +451,61 @@ object PixelSprites {
             val pebbleY = groundY + lipH + ((idx * 17) % 24) + 6f
             if (pebbleY < size.height - 6f) {
                 val pw = if (idx % 2 == 0) 10f else 6f
-                drawRect(palette.pebbleColor.copy(alpha = 0.32f), Offset(gx, pebbleY), Size(pw, 4f))
+                drawRect(palette.pebbleColor.copy(alpha = 0.28f), Offset(gx, pebbleY), Size(pw, 3.5f))
+            }
+            if (weatherEffect == WeatherEffect.NEON_STREAKS && idx % 2 == 0) {
+                drawRect(palette.groundTop.copy(alpha = 0.18f), Offset(gx, groundY + lipH + 14f), Size(28f, 2f))
             }
             gx += tileStep
             idx++
         }
 
+        // Theme-specific subtle atmospheric particles
+        drawThemeWeather(weatherEffect, weatherPhase, palette, groundY)
+
         if (dimOverlayAlpha > 0f) {
             drawRect(palette.pebbleColor.copy(alpha = dimOverlayAlpha), Offset.Zero, size)
+        }
+    }
+
+    private fun DrawScope.drawThemeWeather(
+        effect: WeatherEffect,
+        phase: Float,
+        palette: DesertPalette,
+        groundY: Float
+    ) {
+        when (effect) {
+            WeatherEffect.NONE -> Unit
+            WeatherEffect.SNOWFALL -> {
+                for (i in 0 until 18) {
+                    val sx = (((i * 0.083f) - phase * (0.14f + (i % 3) * 0.04f) + 4f) % 1.05f) * size.width
+                    val sy = (((i * 0.137f) + phase * (0.22f + (i % 4) * 0.05f)) % 1f) * groundY
+                    val sz = if (i % 3 == 0) 5f else 3.5f
+                    drawRect(Color.White.copy(alpha = 0.55f), Offset(sx, sy), Size(sz, sz))
+                }
+            }
+            WeatherEffect.SAND_DRIFT -> {
+                for (i in 0 until 14) {
+                    val sx = (((i * 0.11f) - phase * (0.55f + (i % 3) * 0.18f) + 12f) % 1.1f) * size.width
+                    val sy = groundY - (8f + (i * 19) % 72)
+                    drawRect(palette.celestialColor.copy(alpha = 0.28f), Offset(sx, sy), Size(10f + (i % 3) * 4f, 2.5f))
+                }
+            }
+            WeatherEffect.MIST -> {
+                for (i in 0 until 5) {
+                    val mx = (((i * 0.26f) - phase * 0.07f + 8f) % 1.25f - 0.1f) * size.width
+                    val my = groundY - 22f - (i % 3) * 18f
+                    drawRect(palette.cloudColor.copy(alpha = 0.14f), Offset(mx, my), Size(size.width * 0.18f, 6f))
+                }
+            }
+            WeatherEffect.NEON_STREAKS -> {
+                for (i in 0 until 10) {
+                    val sx = (((i * 0.15f) - phase * (0.75f + (i % 2) * 0.25f) + 15f) % 1.15f) * size.width
+                    val sy = groundY * (0.28f + (i * 0.07f) % 0.65f)
+                    val len = 24f + (i % 3) * 18f
+                    drawRect(palette.groundTop.copy(alpha = 0.30f), Offset(sx, sy), Size(len, 2.5f))
+                }
+            }
         }
     }
 
@@ -473,9 +529,8 @@ object PixelSprites {
 
     /**
      * Draws a crisp Chrome-Dino-proportioned T-Rex using unified baseline anchoring (bottomY)
-     * across all 7 gameplay states: Idle, Running, Jumping, Falling, Landing, Ducking, Dead.
-     * When [monochrome] is true (Classic default theme), forces pure black/white/grayscale tones
-     * synced with the monochrome interface.
+     * across all 7 gameplay states AND distinct per-skin pixel accessories.
+     * Adapts Ink & Paper monochrome smoothly between light paper day and chalk night.
      */
     fun DrawScope.drawDino(
         x: Float,
@@ -485,7 +540,8 @@ object PixelSprites {
         pose: DinoPose,
         isBlinking: Boolean = false,
         alpha: Float = 1f,
-        monochrome: Boolean = false
+        monochrome: Boolean = false,
+        isNight: Boolean = false
     ) {
         val sprite = when (pose) {
             DinoPose.IDLE -> if (isBlinking) spriteIdleBlink else spriteIdle
@@ -505,18 +561,35 @@ object PixelSprites {
         val accentColor: Color
         val eyeWhite: Color
         if (monochrome) {
-            if (skin.id == "classic_sand") {
-                outlineColor = Color(0xFF070708).copy(alpha = alpha)
-                bodyColor = Color(0xFFECECF0).copy(alpha = alpha)
-                bellyColor = Color(0xFFB8B8C2).copy(alpha = alpha)
-                accentColor = Color(0xFF7D7D87).copy(alpha = alpha)
+            if (!isNight) {
+                // Light Ink & Paper day: charcoal ink silhouette on warm ivory paper
+                if (skin.id == "classic_sand") {
+                    outlineColor = Color(0xFF141418).copy(alpha = alpha)
+                    bodyColor = Color(0xFF28282E).copy(alpha = alpha)
+                    bellyColor = Color(0xFF565660).copy(alpha = alpha)
+                    accentColor = Color(0xFF7C7C86).copy(alpha = alpha)
+                } else {
+                    outlineColor = Color(0xFF121216).copy(alpha = alpha)
+                    bodyColor = toMonochrome(Color(skin.bodyHex), floor = 0.16f, ceil = 0.52f).copy(alpha = alpha)
+                    bellyColor = toMonochrome(Color(skin.bellyHex), floor = 0.42f, ceil = 0.80f).copy(alpha = alpha)
+                    accentColor = toMonochrome(Color(skin.accentHex), floor = 0.28f, ceil = 0.65f).copy(alpha = alpha)
+                }
+                eyeWhite = Color(0xFFF6F5F0).copy(alpha = alpha)
             } else {
-                outlineColor = toMonochrome(Color(skin.outlineHex), floor = 0.03f, ceil = 0.14f).copy(alpha = alpha)
-                bodyColor = toMonochrome(Color(skin.bodyHex), floor = 0.62f, ceil = 0.94f).copy(alpha = alpha)
-                bellyColor = toMonochrome(Color(skin.bellyHex), floor = 0.35f, ceil = 0.85f).copy(alpha = alpha)
-                accentColor = toMonochrome(Color(skin.accentHex), floor = 0.25f, ceil = 0.62f).copy(alpha = alpha)
+                // Starry Chalk Night: bright chalk white silhouette on obsidian sky
+                if (skin.id == "classic_sand") {
+                    outlineColor = Color(0xFF0A0A0E).copy(alpha = alpha)
+                    bodyColor = Color(0xFFEEEEF2).copy(alpha = alpha)
+                    bellyColor = Color(0xFFB8B8C2).copy(alpha = alpha)
+                    accentColor = Color(0xFF82828C).copy(alpha = alpha)
+                } else {
+                    outlineColor = toMonochrome(Color(skin.outlineHex), floor = 0.03f, ceil = 0.14f).copy(alpha = alpha)
+                    bodyColor = toMonochrome(Color(skin.bodyHex), floor = 0.65f, ceil = 0.94f).copy(alpha = alpha)
+                    bellyColor = toMonochrome(Color(skin.bellyHex), floor = 0.40f, ceil = 0.85f).copy(alpha = alpha)
+                    accentColor = toMonochrome(Color(skin.accentHex), floor = 0.25f, ceil = 0.62f).copy(alpha = alpha)
+                }
+                eyeWhite = Color(0xFFFFFFFF).copy(alpha = alpha)
             }
-            eyeWhite = Color(0xFFFFFFFF).copy(alpha = alpha)
         } else {
             outlineColor = Color(skin.outlineHex).copy(alpha = alpha)
             bodyColor = Color(skin.bodyHex).copy(alpha = alpha)
@@ -543,6 +616,96 @@ object PixelSprites {
                 size = Size(span.length * pixelSize + 0.35f, pixelSize + 0.35f)
             )
         }
+
+        drawDinoAccessory(
+            accessory = skin.accessory,
+            pose = pose,
+            originX = originX,
+            originY = originY,
+            p = pixelSize,
+            accent = accentColor,
+            outline = outlineColor,
+            belly = bellyColor
+        )
+    }
+
+    private fun DrawScope.drawDinoAccessory(
+        accessory: DinoAccessory,
+        pose: DinoPose,
+        originX: Float,
+        originY: Float,
+        p: Float,
+        accent: Color,
+        outline: Color,
+        belly: Color
+    ) {
+        if (accessory == DinoAccessory.NONE) return
+        val isDuck = pose == DinoPose.DUCK_1 || pose == DinoPose.DUCK_2
+        val isStrideAlt = pose == DinoPose.RUN_2 || pose == DinoPose.DUCK_2 || pose == DinoPose.JUMP
+        val rowShift = when (pose) {
+            DinoPose.LAND -> 2f
+            else -> 0f
+        }
+        val headX = if (isDuck) 17f else 11f
+        val browY = (if (isDuck) 1f else 1f) + rowShift
+        val flutterY = if (isStrideAlt) -0.5f else 0.5f
+
+        when (accessory) {
+            DinoAccessory.NONE -> Unit
+            DinoAccessory.BANDANA -> {
+                // Crisp headband across brow + trailing double bandana tails
+                drawRect(accent, Offset(originX + headX * p, originY + browY * p), Size(9f * p, p * 1.15f))
+                val tailX = originX + (headX - 2.4f) * p
+                val tailY = originY + (browY + flutterY) * p
+                drawRect(outline, Offset(tailX - 0.3f * p, tailY - 0.2f * p), Size(2.7f * p, 1.4f * p))
+                drawRect(accent, Offset(tailX, tailY), Size(2.3f * p, p))
+                drawRect(accent, Offset(tailX - 0.8f * p, tailY + 1.1f * p), Size(2.0f * p, 0.9f * p))
+            }
+            DinoAccessory.EXPLORER -> {
+                // Explorer brimmed cap + amber goggles on brow + compact trail pack
+                val brimColor = accent
+                drawRect(outline, Offset(originX + (headX - 1f) * p, originY + (browY - 1.2f) * p), Size(11f * p, 1.4f * p))
+                drawRect(brimColor, Offset(originX + headX * p, originY + (browY - 1.0f) * p), Size(10.5f * p, p))
+                drawRect(belly, Offset(originX + (headX + 2f) * p, originY + (browY + 0.1f) * p), Size(3.2f * p, p))
+                if (!isDuck) {
+                    drawRect(outline, Offset(originX + 6f * p, originY + (9f + rowShift) * p), Size(3.5f * p, 4.5f * p))
+                    drawRect(brimColor, Offset(originX + 6.5f * p, originY + (9.5f + rowShift) * p), Size(2.5f * p, 3.5f * p))
+                }
+            }
+            DinoAccessory.ROYAL_CROWN -> {
+                // 3-point royal crown on skull + trailing royal shoulder mantle
+                val crownBaseY = originY + (browY - 2.3f) * p
+                val crownX = originX + (headX + 1.5f) * p
+                drawRect(outline, Offset(crownX - 0.3f * p, crownBaseY + 0.9f * p), Size(6.6f * p, 1.4f * p))
+                drawRect(accent, Offset(crownX, crownBaseY + p), Size(6f * p, p))
+                drawRect(accent, Offset(crownX, crownBaseY), Size(1.3f * p, p))
+                drawRect(accent, Offset(crownX + 2.35f * p, crownBaseY - 0.3f * p), Size(1.3f * p, 1.3f * p))
+                drawRect(accent, Offset(crownX + 4.7f * p, crownBaseY), Size(1.3f * p, p))
+                if (!isDuck) {
+                    drawRect(accent, Offset(originX + (5.5f + if (isStrideAlt) -0.8f else 0f) * p, originY + (10f + rowShift + flutterY) * p), Size(3.8f * p, 2.5f * p))
+                }
+            }
+            DinoAccessory.CYBER_VISOR -> {
+                // Glowing neon visor across eye + digital spine nodes
+                val eyeRow = (if (isDuck) 2f else 2f) + rowShift
+                val visorX = originX + (headX + 1.6f) * p
+                drawRect(accent.copy(alpha = 0.35f), Offset(visorX - 0.4f * p, originY + (eyeRow - 0.3f) * p), Size(6.8f * p, 1.6f * p))
+                drawRect(accent, Offset(visorX, originY + eyeRow * p), Size(6.2f * p, p))
+                if (!isDuck) {
+                    drawRect(accent, Offset(originX + 7f * p, originY + (11f + rowShift) * p), Size(1.4f * p, p))
+                    drawRect(accent, Offset(originX + 5f * p, originY + (13f + rowShift) * p), Size(1.4f * p, p))
+                }
+            }
+            DinoAccessory.FOSSIL -> {
+                // Skeletal ribs along torso & hollow eye socket highlight
+                val ribColor = belly
+                val ribStartX = if (isDuck) 8f else 7.5f
+                val ribY = (if (isDuck) 4f else 11.5f) + rowShift
+                for (r in 0..2) {
+                    drawRect(ribColor, Offset(originX + (ribStartX + r * 2.2f) * p, originY + ribY * p), Size(1.1f * p, 3.2f * p))
+                }
+            }
+        }
     }
 
     private fun toMonochrome(color: Color, floor: Float = 0f, ceil: Float = 1f): Color {
@@ -557,27 +720,65 @@ object PixelSprites {
         width: Float,
         height: Float,
         wingPhase: Float,
-        monochrome: Boolean = false
+        monochrome: Boolean = false,
+        isNight: Boolean = false,
+        appPalette: NexoPalette? = null
     ) {
         when (kind) {
             ObstacleKind.CACTUS_SMALL, ObstacleKind.CACTUS_TALL -> {
-                drawCactusColumn(x, bottomY, width, height, monochrome)
+                drawCactusColumn(x, bottomY, width, height, monochrome, isNight, appPalette)
             }
             ObstacleKind.CACTUS_CLUSTER -> {
                 val w1 = width * 0.44f
-                drawCactusColumn(x, bottomY, w1, height * 0.95f, monochrome)
-                drawCactusColumn(x + width * 0.52f, bottomY, w1, height * 0.78f, monochrome)
+                drawCactusColumn(x, bottomY, w1, height * 0.95f, monochrome, isNight, appPalette)
+                drawCactusColumn(x + width * 0.52f, bottomY, w1, height * 0.78f, monochrome, isNight, appPalette)
             }
             ObstacleKind.PTERO_LOW, ObstacleKind.PTERO_MID, ObstacleKind.PTERO_HIGH -> {
-                drawPterodactyl(x, bottomY - height, width, height, wingPhase, monochrome)
+                drawPterodactyl(x, bottomY - height, width, height, wingPhase, monochrome, isNight, appPalette)
             }
         }
     }
 
-    private fun DrawScope.drawCactusColumn(x: Float, bottomY: Float, w: Float, h: Float, monochrome: Boolean) {
-        val trunkDark = if (monochrome) Color(0xFF0A0A0D) else NexoColors.CactusDark
-        val trunkFill = if (monochrome) Color(0xFFD0D0D8) else NexoColors.CactusGreen
-        val highlight = if (monochrome) Color(0xFFF2F2F6).copy(alpha = 0.65f) else NexoColors.SandyGoldBright.copy(alpha = 0.5f)
+    private fun DrawScope.drawCactusColumn(
+        x: Float,
+        bottomY: Float,
+        w: Float,
+        h: Float,
+        monochrome: Boolean,
+        isNight: Boolean,
+        appPalette: NexoPalette?
+    ) {
+        val trunkDark: Color
+        val trunkFill: Color
+        val highlight: Color
+        when {
+            monochrome && !isNight -> {
+                trunkDark = Color(0xFF141418)
+                trunkFill = Color(0xFF2D2D34)
+                highlight = Color(0xFF7C7C86).copy(alpha = 0.65f)
+            }
+            monochrome && isNight -> {
+                trunkDark = Color(0xFF0A0A0D)
+                trunkFill = Color(0xFFD6D6DE)
+                highlight = Color(0xFFFFFFFF).copy(alpha = 0.65f)
+            }
+            appPalette?.weatherEffect == WeatherEffect.SNOWFALL -> {
+                trunkDark = Color(0xFF102A42)
+                trunkFill = Color(0xFF69CFE6)
+                highlight = Color(0xFFE8FAFF).copy(alpha = 0.75f)
+            }
+            appPalette?.weatherEffect == WeatherEffect.NEON_STREAKS -> {
+                trunkDark = Color(0xFF070414)
+                trunkFill = Color(0xFF00D6BA)
+                highlight = Color(0xFF9EFFEE).copy(alpha = 0.8f)
+            }
+            else -> {
+                trunkDark = NexoColors.CactusDark
+                trunkFill = NexoColors.CactusGreen
+                highlight = NexoColors.SandyGoldBright.copy(alpha = 0.5f)
+            }
+        }
+
         val trunkW = w * 0.42f
         val trunkX = x + (w - trunkW) * 0.5f
         val topY = bottomY - h
@@ -592,14 +793,49 @@ object PixelSprites {
         drawRect(highlight, Offset(trunkX + 3f, topY + 4f), Size(3f, h * 0.6f))
     }
 
-    private fun DrawScope.drawPterodactyl(x: Float, topY: Float, w: Float, h: Float, wingPhase: Float, monochrome: Boolean) {
+    private fun DrawScope.drawPterodactyl(
+        x: Float,
+        topY: Float,
+        w: Float,
+        h: Float,
+        wingPhase: Float,
+        monochrome: Boolean,
+        isNight: Boolean,
+        appPalette: NexoPalette?
+    ) {
         val wingUp = (wingPhase.toInt() % 2 == 0)
         val u = w / 16f
         val v = h / 11f
-        val bodyColor = if (monochrome) Color(0xFFE0E0E6) else NexoColors.CoralRed
-        val beakColor = if (monochrome) Color(0xFFB4B4BE) else NexoColors.SandyGold
-        val darkColor = if (monochrome) Color(0xFF0A0A0D) else NexoColors.IndigoDark
-        val eyeColor = if (monochrome) Color(0xFFFFFFFF) else NexoColors.CreamWhite
+        val bodyColor: Color
+        val beakColor: Color
+        val darkColor: Color
+        val eyeColor: Color
+        when {
+            monochrome && !isNight -> {
+                bodyColor = Color(0xFF2B2B31)
+                beakColor = Color(0xFF5C5C66)
+                darkColor = Color(0xFF141418)
+                eyeColor = Color(0xFFF4F3EF)
+            }
+            monochrome && isNight -> {
+                bodyColor = Color(0xFFE4E4EC)
+                beakColor = Color(0xFFB4B4BE)
+                darkColor = Color(0xFF0A0A0D)
+                eyeColor = Color(0xFFFFFFFF)
+            }
+            appPalette?.weatherEffect == WeatherEffect.NEON_STREAKS -> {
+                bodyColor = Color(0xFFFF4D8D)
+                beakColor = Color(0xFF00F5D4)
+                darkColor = Color(0xFF0D0821)
+                eyeColor = Color(0xFFFFFFFF)
+            }
+            else -> {
+                bodyColor = NexoColors.CoralRed
+                beakColor = NexoColors.SandyGold
+                darkColor = NexoColors.IndigoDark
+                eyeColor = NexoColors.CreamWhite
+            }
+        }
         // Head crest & pointed left-facing beak
         drawRect(darkColor, Offset(x + u * 3f, topY + v * 2f), Size(u * 4f, v * 2f))
         drawRect(bodyColor, Offset(x + u * 3.5f, topY + v * 2.5f), Size(u * 3f, v * 1.5f))
@@ -630,7 +866,7 @@ object PixelSprites {
         outlineColor: Color = NexoColors.IndigoDark
     ) {
         val fill = if (filled) filledColor else emptyColor
-        val highlight = if (filled) NexoColors.CreamWhite.copy(alpha = 0.75f) else Color.Transparent
+        val highlight = if (filled) Color.White.copy(alpha = 0.65f) else Color.Transparent
         val u = sizePx / 7f
         val rows = listOf(
             intArrayOf(0, 1, 1, 0, 1, 1, 0),
